@@ -29,7 +29,7 @@ class _DishDetailScreenState extends ConsumerState<DishDetailScreen> {
   final _btnKey = GlobalKey();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final settings = ref.watch(settingsProvider);
     final dish = ref.watch(dishByIdProvider(widget.dishId));

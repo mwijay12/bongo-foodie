@@ -21,7 +21,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   bool _busy = false;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     return Scaffold(
       backgroundColor: AppColors.navy,

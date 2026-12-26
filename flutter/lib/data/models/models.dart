@@ -168,7 +168,7 @@ class CartItem {
   int qty;
   CartItem({required this.dishId, this.variation = '', this.addonIds = const [],
     this.note = '', this.qty = 1});
-  String get key => [dishId, variation, [...addonIds].sort().join('+'), note.trim()].join('|');
+  String get key => [dishId, variation, ([...addonIds]..sort()).join('+'), note.trim()].join('|');
   Map<String, dynamic> toJson() => {'dishId': dishId, 'variation': variation,
     'addonIds': addonIds, 'note': note, 'qty': qty};
   factory CartItem.fromJson(Map<String, dynamic> j) => CartItem(

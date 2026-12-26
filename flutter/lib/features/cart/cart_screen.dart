@@ -27,7 +27,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final settings = ref.watch(settingsProvider);
     final items = ref.watch(cartProvider);
