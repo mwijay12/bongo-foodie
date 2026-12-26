@@ -60,9 +60,23 @@ jobs:
         working-directory: flutter
         run: flutter pub get
 
+      - name: Analyze (surface Dart errors as annotations)
+        working-directory: flutter
+        run: |
+          set +e
+          flutter analyze --no-fatal-warnings --no-fatal-infos 2>&1 | tee /tmp/analyze.log
+          code=${PIPESTATUS[0]}
+          grep -E "error •|Error:" /tmp/analyze.log | head -60 | while IFS= read -r line; do echo "::error::$line"; done
+          exit $code
+
       - name: Build release APK
         working-directory: flutter
-        run: flutter build apk --release
+        run: |
+          set +e
+          flutter build apk --release 2>&1 | tee /tmp/apk.log
+          code=${PIPESTATUS[0]}
+          grep -E "Error:|error:" /tmp/apk.log | head -60 | while IFS= read -r line; do echo "::error::$line"; done
+          exit $code
 
       - name: Build release AAB (Play Store)
         working-directory: flutter
