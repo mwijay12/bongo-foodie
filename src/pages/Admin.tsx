@@ -4,7 +4,7 @@ import { A, Btn, BtnLink, Field, Title } from "../components/ui";
 import { AREAS, DISTRICTS, area } from "../data/areas";
 import { ALL, anyDish, CATEGORIES, plateOf, tsh, type Category, type Dish } from "../data/menu";
 import { useCopy } from "../i18n/copy";
-import { signInWithGoogle } from "../lib/auth";
+import { useGoogleSignIn } from "../lib/google";
 import type { Contact } from "../lib/cloud";
 import { useNow } from "../lib/motion";
 import { CONTACT, progressOf, type Order, type Stage } from "../lib/shop";
@@ -20,27 +20,9 @@ const NEXT: Partial<Record<Stage, Stage>> = { saved: "cooking", scheduled: "cook
 function Gate() {
   const { t, lang } = useCopy();
   const email = useAdmin((s) => s.email), role = useAdmin((s) => s.role);
-  const checked = useAdmin((s) => s.authChecked), applyUser = useAdmin((s) => s.applyUser), logout = useAdmin((s) => s.logout);
-  const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
+  const checked = useAdmin((s) => s.authChecked), logout = useAdmin((s) => s.logout);
+  const { busy, err, signIn } = useGoogleSignIn();
   const sw = lang === "sw";
-  const signIn = async () => {
-    setBusy(true);
-    setErr(null);
-    try {
-      const user = await signInWithGoogle();
-      applyUser(user.email ?? null);
-    } catch (e) {
-      const code = (e as { code?: string }).code ?? "";
-      if (code === "auth/popup-blocked") setErr(sw ? "Kivuka cha kuingia kimezuiwa. Ruhusu popup kisha ujaribu tena." : "The sign-in popup was blocked. Allow popups and try again.");
-      else if (code === "auth/unauthorized-domain") setErr(sw ? "Kikoa hiki hakijaruhusiwa kwenye Firebase Auth." : "This domain is not allowed in Firebase Auth.");
-      else if (code === "auth/operation-not-allowed") setErr(sw ? "Kuingia kwa Google hakujawashwa kwenye Firebase." : "Google sign-in is not enabled in Firebase.");
-      else if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
-        console.error(e);
-        setErr(sw ? "Kuingia hakukufanikiwa. Jaribu tena." : "Sign-in did not work. Try again.");
-      }
-    }
-    setBusy(false);
-  };
   return (
     <section className="gate">
       <Title as="h1" text={sw ? "Jiko linahitaji akaunti" : "The kitchen needs an account"} instant />

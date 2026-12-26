@@ -9,15 +9,20 @@
       content="Samaki wa kupaka, pilau, nyama choma, chipsi mayai na mishkaki. Agiza vyakula vya Kiafrika kutoka jiko la Kijitonyama hadi mlangoni kwako, Dar es Salaam."
     />
     <meta name="theme-color" content="#0B1B33" />
+    <meta name="application-name" content="BongoFoodie" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="BongoFoodie" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="BongoFoodie" />
     <meta property="og:title" content="BongoFoodie: jiji lina njaa" />
     <meta property="og:description" content="Vyakula vya Kiafrika kutoka Kijitonyama hadi mlangoni kwako, Dar es Salaam." />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%230B1B33'/%3E%3Cg transform='translate(48 20)'%3E%3Ccircle cx='54' cy='110' r='35.500' fill='none' stroke='%23F58220' stroke-width='29'/%3E%3Cpath d='M0 14H6.500V55H11V0H17.500V55H22V20H29V160H0Z' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E"
-    />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -42,6 +47,11 @@
         if (q && +q >= 0 && +q < 24) h = Math.floor(+q);
         document.documentElement.dataset.phase = h >= 5 && h < 11 ? "asubuhi" : h >= 11 && h < 16 ? "mchana" : h >= 16 && h < 19 ? "jioni" : "usiku";
       })();
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        window.__bongoInstallPrompt = e;
+        window.dispatchEvent(new Event("bongo:install-available"));
+      });
     </script>
     <style>
       html { background: #ddf3f1; }

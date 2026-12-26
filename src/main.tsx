@@ -5,11 +5,13 @@ import { preparePlates } from "./data/menu";
 import "./index.css";
 import { bootStep } from "./lib/boot";
 import { startSmoothScroll, trackPointer } from "./lib/motion";
+import { startPwa } from "./lib/pwa";
 import { startSync } from "./lib/sync";
 
 bootStep();
 startSmoothScroll();
 trackPointer();
+startPwa();
 startSync();
 
 const fonts = Promise.all([document.fonts.load('900 40px "Big Shoulders Display"', "jiji"), document.fonts.load('400 16px "Special Gothic"', "jiji")]);

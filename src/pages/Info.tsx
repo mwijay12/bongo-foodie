@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import CityMap from "../components/City";
+import InstallCard from "../components/Install";
 import { Mark } from "../components/Logo";
+import { KitchenAccount } from "../components/StaffAccess";
 import { Btn, BtnLink, BtnOut, Field, Title, Tower } from "../components/ui";
 import { AREAS, area, DISTRICTS, rideMinutes } from "../data/areas";
 import { anyDish } from "../data/menu";
@@ -75,6 +77,7 @@ export function AppPage() {
         <a className="link" href={`${RELEASE}/tag/showcase-v3`} target="_blank" rel="noopener noreferrer">{a.notes}</a>
       </div>
       <Mark className="app-mark" title={a.alt} />
+      <InstallCard />
       <div className="app-how">
         <h2>{a.how}</h2>
         <ol>{a.steps.map((s) => <li key={s}>{s}</li>)}</ol>
@@ -138,6 +141,7 @@ export function AccountPage() {
   return (
     <section className="me">
       <header><Title as="h1" text={m.title} instant /><p>{m.lead}</p></header>
+      <KitchenAccount />
       <div className="me-grid">
         <form
           noValidate

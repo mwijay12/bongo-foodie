@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import CityMap from "../components/City";
 import { PHASE_COLOR } from "../components/Logo";
 import OrderChat from "../components/OrderChat";
+import { StaffAccess } from "../components/StaffAccess";
 import { A, Btn, BtnLink, BtnOut, Dots, Rings, Title } from "../components/ui";
 import { area } from "../data/areas";
 import { anyDish, dish, plateOf, tsh } from "../data/menu";
@@ -43,11 +44,13 @@ export function OrdersPage() {
         <Title as="h1" text={t.order.none} instant />
         <p>{staff ? t.order.staffNone : t.order.noneBody}</p>
         {!staff && <BtnLink to="/menyu">{t.order.start}</BtnLink>}
+        <StaffAccess />
       </section>
     );
   return (
     <section className="orders">
       <Title as="h1" text={t.order.list} instant />
+      <StaffAccess />
       <ul>
         {orders.map((o) => {
           const p = progressOf(o, now);

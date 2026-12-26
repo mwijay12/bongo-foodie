@@ -86,6 +86,7 @@ const sw = {
   chef: {
     title: "Uliza mpishi", hello: "Karibu! Niambie una shilingi ngapi, una haraka kiasi gani, au kitu usichokula. Nitakuchagulia kutoka kwenye menyu.", note: "Mpishi huyu anajibu kwa kutumia menyu ya BongoFoodie tu.",
     input: "Andika swali lako", send: "Tuma", clear: "Anza upya", you: "Wewe", alt: "Mpishi wa BongoFoodie akiwa ameshika mwiko",
+    ai: "AI", aiNote: "Jibu kutoka kwa mpishi wa AI", fail: "Samahani, mpishi hawezi kujibu sasa hivi. Jaribu tena.",
     tries: ["Nina 8,000 na nina haraka", "Sili nyama", "Kitu kikali cha mkaa", "Watu wawili, 25,000", "Mnafika Masaki?"],
   },
   dar: {
@@ -98,6 +99,14 @@ const sw = {
   app: {
     title: "jiji mfukoni", lead: "BongoFoodie ipo pia kama app ya Android. Hili ni toleo la maonyesho, 2.0.0.", get: "Pakua APK", size: "MB 48.1", needs: "Android 7.0 na kuendelea", notes: "Maelezo ya toleo",
     how: "Jinsi ya kuiweka", steps: ["Pakua faili kwenye simu yako ya Android.", "Simu ikiuliza, ruhusu browser yako kuweka app.", "Fungua faili na ubonyeze Install."], alt: "Alama ya app ya BongoFoodie",
+    installTag: "App ya simu", installTitle: "Weka BongoFoodie kwenye simu yako",
+    installLead: "Ongeza kwenye skrini ya nyumbani. Inafunguka kama app, na kikapu chako kinakusubiri hapo.",
+    installBtn: "Weka app", installBusy: "Inafungua...", installAccepted: "Inakamilisha usakinishaji...",
+    installDone: "BongoFoodie imewekwa. Karibu kwenye jiji mfukoni.", installOn: "Imewekwa kwenye kifaa hiki",
+    installNote: "Hakuna duka la app linalohitajika. Kikapu, oda na mpishi wako viko pamoja.",
+    installIos: "Kwenye iPhone au iPad: bonyeza Share kwenye Safari, kisha Add to Home Screen.",
+    installLater: "Umeamua kuweka baadaye. Unaweza kuipata tena kwenye menyu ya browser yako.",
+    installBrowser: "Kwenye Chrome au Safari ya simu, tafuta Install app au Add to Home Screen.",
   },
   help: {
     title: "Tukusaidie nini?", lead: "Jibu la haraka liko hapa. Lisipokuwepo, mtu wa jikoni atakujibu.",
@@ -115,6 +124,11 @@ const sw = {
   me: {
     title: "Akaunti yako", lead: "Tunakumbuka haya kwenye kifaa hiki ili oda inayofuata iwe ya haraka.", save: "Hifadhi", saved: "Imehifadhiwa", favs: "Vipendwa", noFavs: "Bonyeza nyota kwenye sahani yoyote, itakaa hapa.",
     lang: "Lugha", wipe: "Futa taarifa zangu", wipeBody: "Jina, namba, mtaa, vipendwa na oda zako zitaondoka kwenye kifaa hiki. Oda zilizokwenda jikoni zinabaki jikoni.", wipeYes: "Ndiyo, futa zote", wipeNo: "Acha", wiped: "Taarifa zako zimefutwa",
+    staffTitle: "Akaunti ya jiko", staffLead: "Wafanyakazi wa jiko huingia kwa Google. Wateja hawahitaji akaunti; kuagiza kunaendelea kama kawaida.",
+    staffCompact: "Mfanyakazi wa jiko? Ingia kwa Google kufungua oda na jiko. Wateja hawahitaji akaunti.",
+    googleOut: "Hujaingia kwa Google.", googleChecking: "Tunakagua akaunti yako...", google: "Endelea na Google", googleBusy: "Inafungua Google...", googleOther: "Tumia akaunti nyingine",
+    googleSigned: "Umeingia kama", googleNoAccess: "Barua pepe hii haina ruhusa ya kuingia jikoni. Tumia akaunti ya Google ya wafanyakazi.",
+    openKitchen: "Fungua jiko", staffWhat: "Oda, menyu, picha na mipangilio ya duka viko chini ya akaunti hii.", signOut: "Toka",
   },
   lost: { title: "Umepotea njia", body: "Hata wenyeji wa Dar hupotea. Ukurasa huu haupo.", back: "Rudi mjini" },
   foot: { word: "Jiji limeshiba.", rest: "limeshiba.", kitchen: "Jiko", hours: "Saa za jiko", talk: "Ongea nasi", pages: "Kurasa", map: "Ramani © wachangiaji wa OpenStreetMap, ODbL", code: "Msimbo wa mradi" },
@@ -205,6 +219,7 @@ const en: Copy = {
   chef: {
     title: "Ask the chef", hello: "Karibu! Tell me how many shillings you have, how much of a hurry you are in, or what you do not eat. I will choose from the menu.", note: "This chef answers from the BongoFoodie menu only.",
     input: "Type your question", send: "Send", clear: "Start again", you: "You", alt: "The BongoFoodie chef holding a wooden spoon",
+    ai: "AI", aiNote: "Answer from the AI chef", fail: "Sorry, the chef cannot answer right now. Please try again.",
     tries: ["I have 8,000 and I am in a hurry", "No meat", "Something spicy off the grill", "Two people, 25,000", "Do you deliver to Masaki?"],
   },
   dar: {
@@ -217,6 +232,14 @@ const en: Copy = {
   app: {
     title: "jiji mfukoni", lead: "The city in your pocket. BongoFoodie is also an Android app. This is the showcase build, 2.0.0.", get: "Download the APK", size: "48.1 MB", needs: "Android 7.0 and up", notes: "Release notes",
     how: "How to install it", steps: ["Download the file on your Android phone.", "If asked, allow your browser to install apps.", "Open the file and tap Install."], alt: "The BongoFoodie app icon",
+    installTag: "Phone app", installTitle: "Put BongoFoodie on your phone",
+    installLead: "Add it to your home screen. It opens like an app, with your basket waiting right there.",
+    installBtn: "Install app", installBusy: "Opening...", installAccepted: "Finishing installation...",
+    installDone: "BongoFoodie is installed. Welcome to the city in your pocket.", installOn: "Installed on this device",
+    installNote: "No app store needed. Your basket, orders and chef live together.",
+    installIos: "On iPhone or iPad: tap Share in Safari, then Add to Home Screen.",
+    installLater: "Maybe later. You can install it again from your browser menu.",
+    installBrowser: "In Chrome or Safari on your phone, look for Install app or Add to Home Screen.",
   },
   help: {
     title: "What can we fix?", lead: "The quick answer is here. If it is not, a person in the kitchen will reply.",
@@ -234,6 +257,11 @@ const en: Copy = {
   me: {
     title: "Your account", lead: "We remember this on your device so the next order is quicker.", save: "Save", saved: "Saved", favs: "Favourites", noFavs: "Tap the star on any dish and it will live here.",
     lang: "Language", wipe: "Delete my information", wipeBody: "Your name, number, area, favourites and your order list will be removed from this device. Orders already sent to the kitchen stay with the kitchen.", wipeYes: "Yes, delete everything", wipeNo: "Keep it", wiped: "Your information is deleted",
+    staffTitle: "Kitchen account", staffLead: "Kitchen staff sign in with Google. Customers do not need an account; ordering carries on as usual.",
+    staffCompact: "Kitchen staff? Sign in with Google to open orders and the kitchen. Customers do not need an account.",
+    googleOut: "You are not signed in with Google.", googleChecking: "Checking your account...", google: "Continue with Google", googleBusy: "Opening Google...", googleOther: "Use another account",
+    googleSigned: "Signed in as", googleNoAccess: "This email is not allowed into the kitchen. Use the kitchen's Google account.",
+    openKitchen: "Open kitchen", staffWhat: "Orders, the menu, photos and shop settings are under this account.", signOut: "Sign out",
   },
   lost: { title: "Umepotea njia: you are lost", body: "Even people from Dar get lost. This page does not exist.", back: "Back to the city" },
   foot: { word: "Jiji limeshiba: the city is full.", rest: "limeshiba.", kitchen: "Kitchen", hours: "Kitchen hours", talk: "Talk to us", pages: "Pages", map: "Map © OpenStreetMap contributors, ODbL", code: "Project code" },

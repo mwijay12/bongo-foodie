@@ -1,5 +1,6 @@
 import { AREAS, rideMinutes } from "../data/areas";
 import { ALLERGENS, MENU, suits, tsh, type Allergen, type Dish, type Lang } from "../data/menu";
+import { askChefAi, type ChefHistoryTurn } from "./ai";
 import { eastAfrican, factLine, localKnowledge, searchFood } from "./knowledge";
 import { clock, CLOSE_HOUR, isOpen, OPEN_HOUR, phaseOf, type DarTime } from "./time";
 import { DELIVERY_FEE, PROMO } from "./shop";
@@ -8,6 +9,8 @@ import { DELIVERY_FEE, PROMO } from "./shop";
 export interface Answer {
   text: string;
   dishes: string[];
+  via?: "ai" | "local";
+  source?: "inception" | "agnes";
 }
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘`]/g, "'").replace(/\s+/g, " ").trim();
@@ -56,7 +59,7 @@ const WANT: [RegExp, (d: Dish) => boolean][] = [
 
 const list = (names: string[], lang: Lang) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ${lang === "sw" ? "na" : "and"} ${names.at(-1)}`);
 
-export async function askChef(question: string, lang: Lang, now: DarTime): Promise<Answer> {
+export async function askLocalChef(question: string, lang: Lang, now: DarTime): Promise<Answer> {
   const q = norm(question), sw = lang === "sw", phase = phaseOf(now);
   const n = (d: Dish) => d.name[lang];
 
@@ -196,3 +199,19 @@ export async function askChef(question: string, lang: Lang, now: DarTime): Promi
 
 const cheapest = (pool: Dish[], k: number) => [...pool].sort((a, b) => a.price - b.price).slice(0, k).map((d) => d.id);
 const pick = (pool: Dish[], phase: ReturnType<typeof phaseOf>, k: number) => [...pool].sort((a, b) => suits(b, phase) - suits(a, phase)).slice(0, k).map((d) => d.id);
+
+/** The live AI chef first; if the network or both providers are unavailable, the local cook answers instead. */
+export async function askChef(question: string, lang: Lang, now: DarTime, history: ChefHistoryTurn[] = []): Promise<Answer> {
+  const local = askLocalChef(question, lang, now);
+  void local.catch(() => {});
+  let source: "inception" | "agnes" = "inception";
+  try {
+    const ai = await askChefAi(question, lang, history);
+    source = ai.source;
+    if (ai.text) return { text: ai.text, dishes: ai.dishes, via: "ai", source };
+  } catch (e) {
+    console.warn("chef ai fallback", e instanceof Error ? e.message : "unavailable");
+  }
+  const answer = await local;
+  return { ...answer, via: "local" };
+}

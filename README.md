@@ -15,7 +15,7 @@
 
 <p align="center"><strong>Jiji lina njaa.</strong> BongoFoodie ni jukwaa la kuagiza vyakula vya Kiafrika kutoka jikoni Kijitonyama, Dar es Salaam — menyu yenye ladha ya mtaa, kikapu, malipo, ramani ya kufuatilia oda na gumzo la moja kwa moja na jiko.</p>
 
-<p align="center"><sub><em>English: BongoFoodie is a Swahili-first food ordering experience for Dar es Salaam, with a live menu, anonymous checkout, real-time order tracking, customer–kitchen chat, and a Google-protected staff kitchen.</em></sub></p>
+<p align="center"><sub><em>English: BongoFoodie is a Swahili-first food ordering experience for Dar es Salaam, with a live menu, anonymous checkout, real-time order tracking, customer–kitchen chat, an AI chef (Inception primary, Agnes fallback, local cook offline), an installable PWA and a Google-protected staff kitchen.</em></sub></p>
 
 <div align="center">
   <img src="docs/assets/divider.svg" alt="" width="100%">
@@ -30,11 +30,12 @@
 - **Ufuatiliaji wa moja kwa moja** — hatua za `Imetumwa → Inapikwa → Njiani → Imefika`, muda wa kufika unaokadiriwa, na ramani ya dereva anayekaribia.
 - **Gumzo na jiko** — ujumbe wa moja kwa moja kwenye kila oda; mteja hahitaji akaunti na hupokea majibu papo hapo.
 - **Kiswahili na English** — lugha mbili kote kwenye kiolesura, pamoja na hali ya anga na jiji la 3D linalofuata saa ya Dar es Salaam (asubuhi, mchana, jioni, usiku).
-- **Mpishi** — msaidizi wa maswali ya menyu, bajeti, mzio na mapishi, akichota pia mapishi kutoka TheMealDB.
+- **Mpishi** — msaidizi wa maswali ya menyu, bajeti, mzio na mapishi. Hujibu kwa AI (Inception kwanza, Agnes kama akiba) akiwa amefungwa kwenye menyu, maeneo na mipangilio halisi ya duka; AI isipopatikana, mpishi wa ndani wa kifaa hujibu papo hapo. Pia huchota mapishi kutoka TheMealDB.
+- **Kuweka kwenye simu (PWA)** — BongoFoodie inaweza kusakinishwa kwenye skrini ya nyumbani. Kitufe cha kuweka kinatokea kwenye menyu ya juu wakati browser inaruhusu, pamoja na kadi kwenye `/app`; iPhone/iPad hupata maelekezo ya Share → Add to Home Screen. Shell ya app na aikoni huhifadhiwa kwa matumizi bila mtandao; `/api/*`, Firebase na data binafsi hazihifadhiwi kwenye cache.
 
 ### Kwa jiko na wafanyakazi
 
-- **Kuingia kwa Google** — wafanyakazi pekee walio kwenye orodha ya `src/lib/staff.ts` wanaweza kufungua `/admin`; wateja hawahiingii.
+- **Kuingia kwa Google** — kitufe cha Google kipo kwenye Akaunti (`/akaunti`), kwenye kadi fupi ya wafanyakazi kwenye Malipo (`/malipo`) na Oda (`/oda`), na kwenye lango la jiko (`/admin`). Kadi fupi ya Malipo/Oda haizuii mteja kuagiza bila akaunti. Wafanyakazi walio kwenye orodha ya `src/lib/staff.ts` na `firestore.rules` pekee wanaweza kufungua jiko.
 - **Dashibodi ya oda** — mauzo ya leo, oda zinazoendelea, wastani na sahani zinazouzwa zaidi; badilisha hali ya oda na ujibu gumzo la mteja.
 - **Menyu na picha** — hariri jina, bei, dakika, kiwango cha pilipili, maelezo na mizio; badilisha picha, ficha au ongeza sahani mpya.
 - **Mipangilio ya duka** — ada ya usafiri, promo, saa za kufungua, simu, WhatsApp, barua pepe, anwani ya jiko, namba za Lipa Namba na maeneo yanayofanya kazi.
@@ -66,6 +67,8 @@
 - **SPA** (`src/`) inajengwa na Vite kama faili moja la `dist/index.html` na kutumia `HashRouter`, hivyo link zinafanya kazi kwenye hosting yoyote.
 - **Firestore** (`database: default`) ndiyo chanzo cha ukweli: oda, mawasiliano ya oda, gumzo, menyu, mipangilio na picha za sahani. Kila kitu kinasikilizwa kwa `onSnapshot`.
 - **`/api/notify`** ni Vercel Function ndogo (`api/notify.ts`) inayosoma oda na mawasiliano kwa REST, kisha kutuma barua pepe au SMS. Ina kikomo cha maombi 30 kwa dakika 10 kwa IP na uthibitishaji mkali wa `orderId`.
+- **`/api/ai`** (`api/ai.ts`) ndiyo mpishi wa AI upande wa seva. Inapokea swali, lugha, historia fupi na snapshot ya umma ya menyu/maeneo/mipangilio; inajaribu Inception kisha Agnes kwa funguo zinazozunguka, kisha hurudisha maandishi na hadi sahani 3 za menyu. Funguo hazitoki kwenye browser; kikomo ni maombi 20 kwa dakika kwa IP. AI ikishindikana, kiolesura hutumia `askLocalChef` ya kifaa.
+- **PWA** — `public/manifest.webmanifest`, `public/sw.js` na `public/icons/*` hutoa usakinishaji na shell ya offline kwenye build ya production; `src/lib/pwa.ts` husimamia `beforeinstallprompt` na usajili wa service worker.
 
 ## Teknolojia
 
@@ -74,7 +77,9 @@
 | Kiolesura | React 19, React Router 7 (`HashRouter`), TypeScript 5, Tailwind CSS 4, GSAP, Lenis, Three.js, Zustand |
 | Kujenga | Vite 7 + `vite-plugin-singlefile` |
 | Data na uthibitisho | Cloud Firestore + Firebase Auth (Google provider); Firestore Security Rules |
+| Mpishi AI | Vercel Function `api/ai.ts`; Inception (`mercury-2.5`, kwanza) na Agnes (`agnes-3.0-flash`, akiba), pamoja na mpishi wa ndani wa kifaa |
 | Arifa | Vercel Function, Nodemailer (SMTP), Beem Africa (SMS, hiari) |
+| PWA | Web App Manifest, service worker (`public/sw.js`), aikoni za kifaa na iOS |
 | Ramani na data | Data ya OpenStreetMap ya Dar es Salaam (© waichangiaji wa OpenStreetMap), iliyopakiwa na `tools/build-dar.mjs`; mapishi kutoka TheMealDB |
 
 ## Anza kwa haraka
@@ -98,9 +103,9 @@ npm run dev
 ## Firebase na wafanyakazi
 
 - **Mradi:** `bongofoodie` (`src/lib/firebase.ts`), Firestore database `default`. Kama unakili mradi kwa Firebase yako, badilisha project id kwenye `src/lib/firebase.ts`, `api/notify.ts` na `.firebaserc`, kisha uangalie `firestore.rules`.
-- **Wafanyakazi:** orodha ya Gmail iko `src/lib/staff.ts` na lazima iwe sawa na `staff()` ndani ya `firestore.rules`. Majukumu ni `admin` na `waiter`. Ongeza au ondoa barua pepe sehemu zote mbili.
+- **Wafanyakazi:** orodha ya Gmail iko `src/lib/staff.ts` na lazima iwe sawa na `staff()` ndani ya `firestore.rules`. Majukumu ni `admin` na `waiter`. Ongeza au ondoa barua pepe sehemu zote mbili. Akaunti iliyothibitishwa huonyesha jukumu lake na kiungo cha “Fungua jiko” kwenye Akaunti.
 - **Wateja:** hawahitaji akaunti; wanaunda oda na kutuma ujumbe wa gumzo kama wageni.
-- **Google sign-in:** washa Google provider kwenye Firebase Auth na uongeze domain yako (mf. `localhost` na domain ya Vercel) kwenye Authorized domains.
+- **Google sign-in:** kitufe cha Google kipo kwenye Akaunti (`/akaunti`) na lango la jiko (`/admin`). Washa Google provider kwenye Firebase Auth na uongeze domain yako (mf. `localhost` na domain ya Vercel) kwenye Authorized domains.
 - **Rules:** `firestore.rules` inaendelea kwenye database `default`. Zisambaze kwenye Firebase Console (Firestore Database → Rules) au kwa pipeline yako ya Firebase CLI baada ya kila mabadiliko.
 
 ### Makusanyiko ya Firestore
@@ -115,39 +120,49 @@ npm run dev
 
 ## Arifa: barua pepe na SMS
 
-Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye mazingira ya ndani unaweza kunakili `.env.example` uwe `.env` kwa `vercel dev`). Kwenye mazingira ya ndani sehemu zote ni hiari: bila funguo, `/api/notify` hurejesha `200` na `email: "skipped"`, `sms: "skipped"`.
+Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye mazingira ya ndani unaweza kunakili `.env.example` uwe `.env`). Kwenye mazingira ya ndani sehemu zote ni hiari: bila funguo, `/api/notify` hurejesha `200` na `email: "skipped"`, `sms: "skipped"`.
 
 | Kigezo | Inahitajika kwa | Maelezo |
 | --- | --- | --- |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `KITCHEN_EMAIL` | Barua pepe | SMTP ya kutuma; Gmail inahitaji App Password |
-| `MAIL_FROM` | Hiari | Anwani ya mtumaji; kama haipo inatumika `SMTP_USER` |
+| `INCEPTION_API_KEY` au `INCEPTION_API_KEYS`, `INCEPTION_API_BASE_URL`, `INCEPTION_MODEL`, `INCEPTION_REASONING_EFFORT` | Mpishi AI (kwanza) | Funguo moja au orodha iliyotenganishwa kwa koma; chaguo-msingi `mercury-2.5` na `low` |
+| `AGNES_API_KEY` au `AGNES_API_KEYS`, `AGNES_API_BASE_URL`, `AGNES_MODEL` | Mpishi AI (akiba) | Funguo moja au orodha iliyotenganishwa kwa koma; chaguo-msingi `agnes-3.0-flash` |
+| `INCEPTION_MAX_TOKENS`, `AGNES_MAX_TOKENS` | Hiari | Ukomo wa tokeni kwa kila mtoa huduma |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `ADMIN_NOTIFICATION_EMAIL` | Barua pepe | SMTP ya kutuma; Gmail inahitaji App Password. Majina ya zamani `MAIL_FROM` → `SMTP_FROM` na `KITCHEN_EMAIL` → `ADMIN_NOTIFICATION_EMAIL` bado yanatumika kama akiba |
 | `BEEM_API_KEY`, `BEEM_SECRET_KEY`, `BEEM_SENDER`, `KITCHEN_PHONE` | SMS (hiari) | Beem Africa; `KITCHEN_PHONE` inaweza kuwa `0712...` au `2557...` |
 
 **API:** `POST /api/notify` na body `{"kind":"order"|"chat","orderId":"BF-XXXXXX","text":"..."}` (`text` inahitajika kwa `chat`, hadi herufi 400). Huitwa kiotomatiki na app baada ya oda kuundwa na baada ya mteja kutuma ujumbe; hakuna kiolesura kinachosubiri jibu lake.
+
+**Mpishi AI:** `POST /api/ai` na body `{"question":"...","lang":"sw"|"en","history":[...],"context":{...}}`. Inajaribu Inception kisha Agnes, na hurudisha `{ "ok": true, "text": "...", "dishes": [...], "source": "inception"|"agnes" }`; ikiwa funguo hazipo au hazikubaliki hurudisha `503 {"ok":false,"error":"unavailable"}` na kiolesura huendelea na mpishi wa ndani. Kikomo ni maombi 20 kwa dakika 10 kwa IP; body hadi 96 KB na muktadha hadi 60 KB. Funguo hazitoki kwenye browser.
+
+**PWA:** `public/manifest.webmanifest` na `public/sw.js` huhifadhi shell ya app kwa matumizi bila mtandao kwenye production; usajili unafanywa na `src/lib/pwa.ts` kwenye build tu (si kwenye dev). Service worker haihifadhi `/api/*`, Firestore, au data binafsi.
 
 ## Usalama kwa muhtasari
 
 - Oda na gumzo vinaweza kuundwa bila akaunti, lakini kuona oda zote, kusoma `orderContacts`, kuhariri menyu, mipangilio au picha, au kujibu kama jiko kunahitaji barua pepe iliyo kwenye `staff()`.
 - Mteja anaweza kuweka alama za `sentAt`, `receivedAt` na `cancelledAt` mara moja tu.
 - Ujumbe wa gumzo ni herufi 1–400; `from: "kitchen"` linahitaji `staff()` na oda lazima iwepo. Hakuna `update` wala `delete` ya ujumbe.
-- `/api/notify` haitaji funguo za siri upande wa mteja; funguo za SMTP na Beem zinakaa kwenye environment variables za Vercel.
+- `/api/notify` na `/api/ai` hazihitaji funguo za siri upande wa mteja; funguo za SMTP, Beem, Inception na Agnes zinakaa kwenye environment variables za Vercel. Pembejeo zote za API huthibitishwa na kupunguzwa ukubwa kabla ya kutumika.
+- Service worker huhifadhi shell ya app pekee; maombi ya `/api/*`, Firestore na taarifa binafsi hayahifadhiwi kwenye cache ya offline.
 
 ## Kwenye Vercel
 
-`vercel.json` iko tayari: framework `vite`, build `npm run build`, output `dist`, na `api/notify.ts` kama function yenye `maxDuration` 10.
+`vercel.json` iko tayari: framework `vite`, build `npm run build`, output `dist`, `api/notify.ts` kama function yenye `maxDuration` 10, na `api/ai.ts` yenye `maxDuration` 30.
 
 1. Ingiza repo kwenye Vercel (au kimbiza `npx vercel --prod`).
-2. Weka environment variables za SMTP/Beem kwenye project ya Vercel.
+2. Weka environment variables za AI (`INCEPTION_*`, `AGNES_*`) na SMTP/Beem kwenye project ya Vercel; angalia `.env.example`.
 3. Ongeza domain ya production (mf. `bongofoodie.vercel.app`) kwenye Firebase Auth → Settings → Authorized domains; bila hivyo Google sign-in ya wafanyakazi itakataa domain.
+4. PWA inahitaji HTTPS (Vercel hutoa kiotomatiki); service worker na install prompt hufanya kazi kwenye build ya production, si kwenye `vite dev`.
 
 ## Muundo wa mradi
 
 ```text
+api/ai.ts              Vercel Function: mpishi AI (Inception kwanza, Agnes akiba)
 api/notify.ts          Vercel Function: barua pepe (SMTP) na SMS (Beem)
 brand/                 Logo, icon na files za brand
 docs/                  Picha na michoro ya README hii
+public/                Manifest, service worker, aikoni za PWA na favicon
 src/
-  components/          Shell, ramani ya jiji, OrderChat na vipengele vya UI
+  components/          Shell, ramani ya jiji, OrderChat, Install, StaffAccess na UI
   city/                Jiji la 3D la Dar es Salaam
   data/                Menyu, maeneo ya kufikishia na dataset ya OSM ya Dar
   i18n/copy.ts         Maneno yote ya Kiswahili na English
@@ -155,8 +170,9 @@ src/
   pages/               Mwanzo, Menyu, Kikapu, Malipo, Oda, Jiko, Mpishi, Taarifa
   store/               Hifadhi za Zustand (kikapu, oda, admin, toast)
 tools/build-dar.mjs    Hujenga dataset ya Dar kutoka OpenStreetMap
+.env.example           Mfano wa funguo za AI, SMTP/SMS (bila siri)
 firestore.rules        Security rules za Firestore
-vercel.json            Mipangilio ya Vercel
+vercel.json            Mipangilio ya Vercel (ikiwemo maxDuration ya API)
 ```
 
 <br>

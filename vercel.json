@@ -4,6 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/notify.ts": { "maxDuration": 10 }
+    "api/notify.ts": { "maxDuration": 10 },
+    "api/ai.ts": { "maxDuration": 30 }
   }
 }

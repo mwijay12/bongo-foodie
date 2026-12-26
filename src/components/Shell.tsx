@@ -3,6 +3,7 @@ import { NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { anyDish, plateOf } from "../data/menu";
 import { useCopy } from "../i18n/copy";
 import { calm, gsap, holdScroll, settleScroll, useNow } from "../lib/motion";
+import { useInstall } from "../lib/pwa";
 import { CONTACT, whatsapp } from "../lib/shop";
 import { clock, darTime, isOpen, phaseOf } from "../lib/time";
 import { useAdmin, useCart, useMe, useToast } from "../store";
@@ -17,6 +18,8 @@ const icons = {
   chef: <I><path d="M6 21v-8.500a4.500 4.500 0 1 1 2-8.300 4.500 4.500 0 0 1 8 0 4.500 4.500 0 1 1 2 8.300V21ZM6 17.500h12" /></I>,
   orders: <I><path d="M12 22v-8" /><circle cx="12" cy="8.500" r="5.500" /><circle cx="12" cy="8.500" r="1.800" className="f" /></I>,
   cart: <I><path d="M2.500 9h19l-2.500 12H5Z M7.500 9 10 3M16.500 9 14 3" /></I>,
+  me: <I><circle cx="12" cy="7.800" r="4.200" /><path d="M4 21c0-4.300 3.600-6.600 8-6.600s8 2.300 8 6.600" /></I>,
+  install: <I><path d="M12 3v11m0 0 4.500-4.500M12 14 7.500 9.500" /><path d="M4.500 16.500v2.500A1.500 1.500 0 0 0 6 20.500h12a1.500 1.500 0 0 0 1.500-1.500v-2.500" /></I>,
 };
 
 function Status() {
@@ -36,6 +39,7 @@ function Status() {
 function Nav() {
   const { t, lang } = useCopy();
   const patch = useMe((s) => s.patch), count = useCart((s) => s.lines.reduce((n, l) => n + l.qty, 0));
+  const { available: canInstall, prompt: install } = useInstall();
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
@@ -83,6 +87,9 @@ function Nav() {
       </nav>
       <Status />
       <div className="nav-end">
+        {canInstall && (
+          <button type="button" className="nav-install" onClick={() => void install()} aria-label={t.app.installBtn} title={t.app.installBtn}>{icons.install}</button>
+        )}
         <button type="button" className="lang" onClick={flip} aria-label={t.nav.lang}>
           <span aria-hidden="true" data-on={lang === "sw"}>SW</span><span aria-hidden="true" data-on={lang === "en"}>EN</span>
         </button>
@@ -102,7 +109,7 @@ function Nav() {
 function Tabs() {
   const { t } = useCopy();
   const count = useCart((s) => s.lines.reduce((n, l) => n + l.qty, 0));
-  const tabs = [["/", t.nav.homeShort, icons.home], ["/menyu", t.nav.menu, icons.menu], ["/mpishi", t.nav.chef, icons.chef], ["/oda", t.nav.orders, icons.orders], ["/kikapu", t.nav.cart, icons.cart]] as const;
+  const tabs = [["/", t.nav.homeShort, icons.home], ["/menyu", t.nav.menu, icons.menu], ["/mpishi", t.nav.chef, icons.chef], ["/oda", t.nav.orders, icons.orders], ["/kikapu", t.nav.cart, icons.cart], ["/akaunti", t.nav.me, icons.me]] as const;
   return (
     <nav className="tabs" aria-label={t.nav.label}>
       {tabs.map(([to, label, icon]) => (

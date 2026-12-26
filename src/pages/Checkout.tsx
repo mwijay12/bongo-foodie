@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import CityMap from "../components/City";
+import { StaffAccess } from "../components/StaffAccess";
 import { Btn, Field, Title } from "../components/ui";
 import { area, rideMinutes } from "../data/areas";
 import { dish, tsh } from "../data/menu";
@@ -58,6 +59,7 @@ export default function Checkout() {
   return (
     <section className="pay">
       <Title as="h1" text={c.title} instant />
+      <StaffAccess />
       <form ref={form} className="pay-grid" onSubmit={submit} noValidate>
         <div className="pay-form">
           <section>

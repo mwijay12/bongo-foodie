@@ -9,7 +9,7 @@ import { calm } from "../lib/motion";
 import { darTime } from "../lib/time";
 import { usePage } from "./page";
 
-interface Turn { q: string; text: string; dishes: string[] }
+interface Turn { q: string; text: string; dishes: string[]; via?: "ai" | "local" }
 const KEY = "bongofoodie-chef";
 const load = (): Turn[] => {
   try {
@@ -25,16 +25,32 @@ export default function ChefPage() {
   usePage(`${t.chef.title} | BongoFoodie`, true);
   const [turns, setTurns] = useState<Turn[]>(load), [text, setText] = useState(""), [thinking, setThinking] = useState("");
   const [params, setParams] = useSearchParams(), end = useRef<HTMLDivElement>(null), asked = useRef(false), add = useAdd();
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
 
   const ask = (raw: string) => {
     const q = raw.trim().slice(0, 160);
     if (!q || thinking) return;
+    const history = turns.slice(-4).map(({ q: hq, text: hText }) => ({ q: hq, text: hText }));
     setText("");
     setThinking(q);
     // A beat to read the question back before the answer lands
     window.setTimeout(() => {
-      askChef(q, lang, darTime()).then((a) => setTurns((x) => [...x, { q, ...a }].slice(-30)));
-      setThinking("");
+      askChef(q, lang, darTime(), history)
+        .then((a) => {
+          if (!alive.current) return;
+          setTurns((x) => [...x, { q, ...a }].slice(-30));
+        })
+        .catch(() => {
+          if (!alive.current) return;
+          setTurns((x) => [...x, { q, text: t.chef.fail, dishes: [], via: "local" as const }].slice(-30));
+        })
+        .finally(() => {
+          if (alive.current) setThinking("");
+        });
     }, calm() ? 0 : 480);
   };
 
@@ -64,6 +80,7 @@ export default function ChefPage() {
             <div key={i} className="turn">
               <p className="mine"><span className="sr-only">{t.chef.you}: </span>{x.q}</p>
               <div className="say">
+                {x.via === "ai" && <span className="chef-via" title={t.chef.aiNote}><span aria-hidden="true">{t.chef.ai}</span><span className="sr-only">{t.chef.aiNote}</span></span>}
                 <p>{x.text}</p>
                 {x.dishes.length > 0 && (
                   <ul>

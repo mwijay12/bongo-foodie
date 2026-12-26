@@ -104,13 +104,23 @@ function chatMail(order: Fields, contact: Fields | null, id: string, message: st
   return { subject, body, sms };
 }
 
+function env(...names: string[]): string {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+    if (value) return value;
+  }
+  return "";
+}
+
 function mailer() {
-  const host = process.env.SMTP_HOST, user = process.env.SMTP_USER, pass = process.env.SMTP_PASS, to = process.env.KITCHEN_EMAIL;
+  const host = env("SMTP_HOST"), user = env("SMTP_USER"), pass = env("SMTP_PASS");
+  const to = env("KITCHEN_EMAIL", "ADMIN_NOTIFICATION_EMAIL");
   if (!host || !user || !pass || !to) return null;
-  const rawPort = Number(process.env.SMTP_PORT ?? 587);
+  const rawPort = Number(env("SMTP_PORT") || 587);
   const port = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 587;
-  const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : port === 465;
-  return { to, from: process.env.MAIL_FROM || user, transport: createTransport({ host, port, secure, auth: { user, pass } }) };
+  const secureEnv = env("SMTP_SECURE").toLowerCase();
+  const secure = secureEnv ? secureEnv === "true" : port === 465;
+  return { to, from: env("MAIL_FROM", "SMTP_FROM") || user, transport: createTransport({ host, port, secure, auth: { user, pass } }) };
 }
 
 function smsConfig() {

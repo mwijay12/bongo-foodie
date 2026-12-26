@@ -1,0 +1,60 @@
+{
+  "id": "/",
+  "name": "BongoFoodie: jiji lina njaa",
+  "short_name": "BongoFoodie",
+  "description": "Vyakula vya Kiafrika kutoka Kijitonyama hadi mlangoni kwako, Dar es Salaam. Agiza samaki wa kupaka, pilau, nyama choma na zaidi.",
+  "lang": "sw",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0B1B33",
+  "theme_color": "#0B1B33",
+  "categories": ["food", "shopping", "lifestyle"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Menyu",
+      "short_name": "Menyu",
+      "description": "Chagua sahani za BongoFoodie",
+      "url": "/#/menyu",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Mpishi AI",
+      "short_name": "Mpishi",
+      "description": "Uliza mpishi leo ule nini",
+      "url": "/#/mpishi",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Oda zangu",
+      "short_name": "Oda",
+      "description": "Fuatilia oda yako",
+      "url": "/#/oda",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
