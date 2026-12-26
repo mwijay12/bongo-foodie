@@ -18,7 +18,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Edge-to-edge with navy system bars (same as web header/footer) —
   // status icons stay light/readable and never collide with content.
-  SystemChrome.setEnabledSystemUiMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: AppColors.navy,
     statusBarIconBrightness: Brightness.light,
