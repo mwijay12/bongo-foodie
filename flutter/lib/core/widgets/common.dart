@@ -51,7 +51,7 @@ class DishImage extends StatelessWidget {
         width: width, height: height,
         decoration: const BoxDecoration(
           gradient: LinearGradient(colors: [AppColors.turquoiseTop, AppColors.turquoiseBottom])),
-        child: const Center(child: Text('🍽️', style: TextStyle(fontSize: 36))));
+        child: const Center(child: Icon(Icons.restaurant_rounded, size: 36, color: AppColors.navy40)));
 }
 
 /// Circular chef avatar.
@@ -187,8 +187,12 @@ class OfflineBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         color: AppColors.navy,
-        child: Text('📴 $message', textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Icon(Icons.wifi_off_rounded, color: Colors.white, size: 16),
+          const SizedBox(width: 8),
+          Flexible(child: Text(message, textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600))),
+        ]),
       );
 }
 

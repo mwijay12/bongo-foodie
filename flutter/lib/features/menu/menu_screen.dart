@@ -100,7 +100,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
           else if (list.isEmpty)
             SliverFillRemaining(child: Center(child: Column(
               mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('🍽️', style: TextStyle(fontSize: 56)),
+                const Icon(Icons.dinner_dining_rounded, size: 56, color: AppColors.orange),
                 const SizedBox(height: 12),
                 Text(settings.sw ? 'Hakuna sahani inayolingana.' : 'No dishes match.',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -154,7 +154,7 @@ class _DishGridCard extends ConsumerWidget {
               Text(dish.nameFor(settings.sw),
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                 maxLines: 1, overflow: TextOverflow.ellipsis),
-              Text('${chef?.name ?? ''} · ⭐${dish.rating.toStringAsFixed(1)}',
+              Text('${chef?.name ?? ''} · ★ ${dish.rating.toStringAsFixed(1)}',
                 style: const TextStyle(fontSize: 11, color: AppColors.navy40)),
               const SizedBox(height: 6),
               Row(children: [

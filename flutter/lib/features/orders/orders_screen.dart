@@ -21,11 +21,10 @@ class OrdersScreen extends ConsumerWidget {
     final orders = ref.watch(ordersProvider);
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.pop()),
         title: Text(s.myOrders, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900))),
       body: orders.isEmpty
           ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Text('🧾', style: TextStyle(fontSize: 64)),
+              const Icon(Icons.receipt_long_rounded, size: 64, color: AppColors.orange),
               const SizedBox(height: 12),
               Text(s.noOrders, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               Text(s.noOrdersBody, style: const TextStyle(color: AppColors.navy40)),
@@ -52,9 +51,9 @@ class _OrderCard extends ConsumerWidget {
     final (chip, color) = order.isCancelled
         ? (settings.sw ? 'Imeghairiwa' : 'Cancelled', AppColors.orangePressed)
         : order.isReceived
-            ? (settings.sw ? 'Imefika 🎉' : 'Delivered 🎉', AppColors.green)
+            ? (settings.sw ? 'Imefika' : 'Delivered', AppColors.green)
             : order.isSent
-                ? (settings.sw ? 'Njiani 🛵' : 'On the road 🛵', AppColors.orange)
+                ? (settings.sw ? 'Njiani' : 'On the road', AppColors.orange)
                 : (settings.sw ? 'Imepokelewa' : 'Received', AppColors.navy);
     return GestureDetector(
       onTap: () => context.push('/tracking/${order.id}'),

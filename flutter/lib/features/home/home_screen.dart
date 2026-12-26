@@ -12,6 +12,17 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/skyline.dart';
 import '../../data/models/models.dart';
 
+/// Period → Material icon (used instead of emojis).
+IconData _periodIcon(DayPeriod p) => switch (p) {
+      DayPeriod.asubuhi => Icons.brightness_low_rounded,
+      DayPeriod.mchana => Icons.brightness_high_rounded,
+      DayPeriod.jioni => Icons.brightness_4_rounded,
+      DayPeriod.usiku => Icons.nightlight_round,
+    };
+
+/// Wordmark span ("bongofoodie" — colored o's like the web logo).
+TextSpan _wmSpan(String t, Color c) => TextSpan(text: t, style: TextStyle(color: c));
+
 /// HOME — header + live Saa ya Kiswahili chip, search, period hero with
 /// vertical time-rail dock, promo carousel, categories, trending, rewards,
 /// chefs strip, navy story teaser.
@@ -60,25 +71,59 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onRefresh: () async => ref.invalidate(menuLoadedProvider),
         child: ListView(
           controller: _scroll,
-          padding: const EdgeInsets.only(bottom: 110),
+          padding: const EdgeInsets.only(bottom: 24),
           children: [
+            // ── Website-style navy top bar: logo + live Swahili clock + Zaidi ──
+            Container(
+              color: AppColors.navy,
+              padding: const EdgeInsets.fromLTRB(20, 14, 8, 16),
+              child: Row(children: [
+                const Icon(Icons.restaurant_rounded, color: AppColors.orange, size: 20),
+                const SizedBox(width: 6),
+                Text.rich(
+                  TextSpan(children: [
+                    _wmSpan('b', Colors.white), _wmSpan('o', AppColors.orange),
+                    _wmSpan('ng', Colors.white), _wmSpan('o', AppColors.roof),
+                    _wmSpan('f', Colors.white), _wmSpan('oo', AppColors.turquoiseTop),
+                    _wmSpan('die', Colors.white),
+                  ]),
+                  style: displayStyle(size: 25, color: Colors.white),
+                ),
+                const Spacer(),
+                Container(width: 8, height: 8,
+                  decoration: const BoxDecoration(color: AppColors.orange, shape: BoxShape.circle)),
+                const SizedBox(width: 6),
+                Text(swahiliClock(clock, sw: settings.sw),
+                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+                PopupMenuButton<String>(
+                  color: AppColors.white,
+                  icon: Text(settings.sw ? 'Zaidi' : 'More',
+                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+                  onSelected: (v) {
+                    if (v == 'story') context.push('/story');
+                    if (v == 'chefs') context.push('/chefs');
+                    if (v == 'fav') context.push('/favorites');
+                    if (v == 'help') context.push('/help');
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'story', child: Text(s.ourStory)),
+                    PopupMenuItem(value: 'chefs', child: Text(s.ourChefs)),
+                    PopupMenuItem(value: 'fav', child: Text(s.favorites)),
+                    PopupMenuItem(value: 'help', child: Text(s.help)),
+                  ],
+                ),
+              ]),
+            ),
             // ── Header ──
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s.greeting, style: Theme.of(context).textTheme.titleLarge),
+                    Text(s.greeting, style: displayStyle(size: 30)),
                     const SizedBox(height: 2),
-                    // Live status chip: "saa 12:22 jioni · Jiko liko wazi"
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.navy, borderRadius: BorderRadius.circular(20)),
-                      child: Text(
-                        '${swahiliClock(clock, sw: settings.sw)} · ${openStatus(clock, sw: settings.sw, openHour: shop.openHour, closeHour: shop.closeHour)}',
-                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
-                    ),
+                    Text(openStatus(clock, sw: settings.sw, openHour: shop.openHour, closeHour: shop.closeHour),
+                      style: const TextStyle(color: AppColors.quiet, fontSize: 12, fontWeight: FontWeight.w700)),
                   ]),
                 ),
                 // Location chip
@@ -96,15 +141,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
                     ]),
                   ),
-                ),
-                const SizedBox(width: 8),
-                // Bell
-                GestureDetector(
-                  onTap: () => context.push('/orders'),
-                  child: Container(
-                    width: 40, height: 40,
-                    decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle, boxShadow: [cardShadow()]),
-                    child: const Icon(Icons.notifications_rounded, size: 20)),
                 ),
                 const SizedBox(width: 8),
                 // SW/EN toggle
@@ -240,7 +276,7 @@ class _HeroCard extends ConsumerWidget {
         // Sun/moon mini illustration
         Positioned(
           top: 14, right: 64,
-          child: Text(period.emoji, style: const TextStyle(fontSize: 30)),
+          child: Icon(_periodIcon(period), size: 30, color: fg),
         ),
         // Content
         SizedBox(
@@ -275,7 +311,7 @@ class _HeroCard extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(4, 18, 56, 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(period.emoji + ' ' + (settings.sw ? period.labelSw : period.labelEn),
+                  Text(settings.sw ? period.labelSw : period.labelEn,
                     style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 13)),
                   const SizedBox(height: 4),
                   AnimatedSwitcher(
@@ -370,7 +406,7 @@ class _TimeRail extends ConsumerWidget {
                   border: Border.all(
                     color: p == current ? AppColors.orange : Colors.transparent, width: 2.5),
                   color: p == current ? AppColors.orange.withValues(alpha: 0.15) : Colors.transparent),
-                child: Center(child: Text(p.emoji, style: const TextStyle(fontSize: 15))),
+                child: Center(child: Icon(_periodIcon(p), size: 17, color: p == current ? AppColors.orange : AppColors.navy)),
               ),
               const SizedBox(height: 2),
               Text(settings.sw ? p.labelSw : p.labelEn,
@@ -396,9 +432,9 @@ class _PromoCarousel extends StatefulWidget {
 
 class _PromoCarouselState extends State<_PromoCarousel> {
   static const _promos = [
-    ('Tumia kode KARIBU50', 'Punguzo 50% oda yako ya kwanza!', '🍟'),
-    ('Usafiri wa bure', 'Kwa oda zaidi ya TSh 20,000', '🛵'),
-    ('Pointi mara mbili', 'Kila Ijumaa — kusanya zaidi', '⭐'),
+    ('Tumia kode KARIBU50', 'Punguzo 50% oda yako ya kwanza!', Icons.fastfood_rounded),
+    ('Usafiri wa bure', 'Kwa oda zaidi ya TSh 20,000', Icons.two_wheeler_rounded),
+    ('Pointi mara mbili', 'Kila Ijumaa — kusanya zaidi', Icons.stars_rounded),
   ];
   @override
   Widget build(BuildContext context) {
@@ -409,7 +445,7 @@ class _PromoCarouselState extends State<_PromoCarousel> {
           itemCount: _promos.length,
           onPageChanged: widget.onPage,
           itemBuilder: (_, i) {
-            final (t, b, e) = _promos[i];
+            final (t, b, icon) = _promos[i];
             return Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: Container(
@@ -433,7 +469,7 @@ class _PromoCarouselState extends State<_PromoCarousel> {
                         ),
                       ),
                     ])),
-                  Text(e, style: const TextStyle(fontSize: 52)),
+                  Icon(icon, size: 52, color: Colors.white),
                 ]),
               ),
             );
@@ -462,12 +498,12 @@ class _CategoryRow extends StatelessWidget {
   final ValueChanged<String> onPick;
   const _CategoryRow({required this.selected, required this.onPick});
   static const _cats = [
-    ('wali', '🍚', 'Wali & Mboga'),
-    ('choma', '🔥', 'Nyama Choma'),
-    ('mchuzi', '🐟', 'Samaki'),
-    ('vitafunwa', '🫓', 'Chapati/Mandazi'),
-    ('maalum', '🍔', 'Vitafunio'),
-    ('vinywaji', '🧃', 'Vinywaji'),
+    ('wali', Icons.dinner_dining_rounded, 'Wali & Mboga'),
+    ('choma', Icons.whatshot_rounded, 'Nyama Choma'),
+    ('mchuzi', Icons.set_meal_rounded, 'Samaki'),
+    ('vitafunwa', Icons.bakery_dining_rounded, 'Chapati/Mandazi'),
+    ('maalum', Icons.lunch_dining_rounded, 'Vitafunio'),
+    ('vinywaji', Icons.local_drink_rounded, 'Vinywaji'),
   ];
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -477,7 +513,7 @@ class _CategoryRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           itemCount: _cats.length,
           itemBuilder: (_, i) {
-            final (id, emoji, label) = _cats[i];
+            final (id, icon, label) = _cats[i];
             final active = selected == id;
             return GestureDetector(
               onTap: () {
@@ -490,7 +526,7 @@ class _CategoryRow extends StatelessWidget {
                   color: active ? AppColors.orange : AppColors.white,
                   borderRadius: BorderRadius.circular(20), boxShadow: [cardShadow()]),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(emoji, style: const TextStyle(fontSize: 26)),
+                  Icon(icon, size: 26, color: active ? Colors.white : AppColors.navy),
                   const SizedBox(height: 4),
                   Text(label, textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
@@ -590,7 +626,7 @@ class _RewardsCard extends ConsumerWidget {
           Container(
             width: 56, height: 56,
             decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
-            child: const Center(child: Text('🌱', style: TextStyle(fontSize: 28)))),
+            child: const Center(child: Icon(Icons.eco_rounded, size: 28, color: AppColors.green))),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s.rewards, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
@@ -624,7 +660,7 @@ class _ChefStrip extends ConsumerWidget {
             ChefAvatar(chef: chefs[i], radius: 32),
             const SizedBox(height: 6),
             Text(chefs[i].name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-            Text('⭐${chefs[i].rating.toStringAsFixed(1)}',
+            Text('★ ${chefs[i].rating.toStringAsFixed(1)}',
               style: const TextStyle(fontSize: 11, color: AppColors.navy40)),
           ]),
         ),

@@ -50,7 +50,7 @@ class ChefProfileScreen extends ConsumerWidget {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(chef.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
                 Text(chef.specialty, style: const TextStyle(color: AppColors.navy40)),
-                Text('⭐${chef.rating.toStringAsFixed(1)} · ${chef.dishesCount} ${settings.sw ? 'sahani' : 'dishes'}',
+                Text('★ ${chef.rating.toStringAsFixed(1)} · ${chef.dishesCount} ${settings.sw ? 'sahani' : 'dishes'}',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               ])),
             ]),

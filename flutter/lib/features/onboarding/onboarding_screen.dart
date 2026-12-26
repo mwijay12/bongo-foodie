@@ -20,11 +20,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _i = 0;
 
   static const _slides = [
-    ('🍽️', 'Vyakula vya Dar kwa saa yako',
+    (Icons.dinner_dining_rounded, 'Vyakula vya Dar kwa saa yako',
      'Menyu inabadilika na saa ya Kiswahili — asubuhi, mchana, jioni, usiku.'),
-    ('👩‍🍳', 'Mpishi wanaojulikana',
+    (Icons.soup_kitchen_rounded, 'Mpishi wanaojulikana',
      'Mama Asha, Mzee Juma na Chef Neema — ladha ya Kariakoo nyumbani kwako.'),
-    ('🛵', 'Usafiri haraka',
+    (Icons.two_wheeler_rounded, 'Usafiri haraka',
      'Kutoka jikoni Kijitonyama hadi mlango wako, kwa dakika zinazohesabika.'),
   ];
 
@@ -37,7 +37,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     return Scaffold(
-      backgroundColor: AppColors.cream,
+      backgroundColor: AppColors.sky,
       body: SafeArea(
         child: Column(children: [
           Align(
@@ -50,11 +50,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               itemCount: _slides.length,
               onPageChanged: (i) => setState(() => _i = i),
               itemBuilder: (_, i) {
-                final (emoji, title, body) = _slides[i];
+                final (icon, title, body) = _slides[i];
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text(emoji, style: const TextStyle(fontSize: 84))
+                    Icon(icon, size: 84, color: AppColors.orange)
                         .animate().scale(begin: const Offset(0.6, 0.6), end: const Offset(1, 1), duration: 500.ms, curve: Curves.easeOutBack),
                     const SizedBox(height: 24),
                     Text(title, textAlign: TextAlign.center,

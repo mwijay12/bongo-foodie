@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Bongo Foodie brand tokens — EXACT palette from the brief.
 abstract class AppColors {
-  static const navy = Color(0xFF0D1B2A);
-  static const orange = Color(0xFFF97316);
-  static const orangePressed = Color(0xFFEA580C);
+  static const navy = Color(0xFF0B1B33); // web --ink
+  static const orange = Color(0xFFF58220); // web --sun
+  static const orangePressed = Color(0xFFD96A0F);
   static const turquoiseTop = Color(0xFF5FC8D8);
   static const turquoiseBottom = Color(0xFFADE3EB);
   static const cream = Color(0xFFFFF6EA);
-  static const white = Color(0xFFFFFFFF);
+  static const white = Color(0xFFFBFFFE); // web --white
   static const green = Color(0xFF2FA45C);
-  static const yellow = Color(0xFFFFB703);
-  static const navy40 = Color(0x660D1B2A);
-  static const navy08 = Color(0x140D1B2A);
+  static const yellow = Color(0xFFFFC233); // web --mango
+  static const navy40 = Color(0x660B1B33);
+  static const navy08 = Color(0x140B1B33);
+  static const sky = Color(0xFFDDF3F1); // web --sky (page bg)
+  static const mist = Color(0xFFB9E0DC);
+  static const quiet = Color(0xFF41526B);
+  static const roof = Color(0xFFC23524);
+  static const night = Color(0xFF07142D);
 
   /// Sky gradients per period.
   static const skyAsubuhi = [Color(0xFFFFD9A8), Color(0xFFFFE9C9)];
@@ -57,7 +63,7 @@ ThemeData buildLightTheme() {
             fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.navy),
       );
   return base.copyWith(
-    scaffoldBackgroundColor: AppColors.cream,
+    scaffoldBackgroundColor: AppColors.sky,
     colorScheme: base.colorScheme.copyWith(
       primary: AppColors.orange,
       onPrimary: AppColors.white,
@@ -67,10 +73,15 @@ ThemeData buildLightTheme() {
     ),
     textTheme: text,
     appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.transparent,
-      foregroundColor: AppColors.navy,
+      backgroundColor: AppColors.navy,
+      foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: false,
+      systemOverlayStyle: SystemUiOverlayStyle(
+        statusBarColor: AppColors.navy,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
@@ -111,7 +122,7 @@ ThemeData buildDarkTheme() {
   final light = buildLightTheme();
   return light.copyWith(
     brightness: Brightness.dark,
-    scaffoldBackgroundColor: AppColors.navy,
+    scaffoldBackgroundColor: AppColors.night,
     colorScheme: light.colorScheme.copyWith(
       brightness: Brightness.dark,
       surface: const Color(0xFF16233C),
@@ -120,16 +131,21 @@ ThemeData buildDarkTheme() {
     ),
     textTheme: light.textTheme.apply(bodyColor: AppColors.white, displayColor: AppColors.white),
     appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.transparent,
-      foregroundColor: AppColors.white,
+      backgroundColor: AppColors.navy,
+      foregroundColor: Colors.white,
       elevation: 0,
+      systemOverlayStyle: SystemUiOverlayStyle(
+        statusBarColor: AppColors.navy,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
     ),
   );
 }
 
-/// Display font for hero dish names (Fraunces ExtraBold, 52–56px tight).
+/// Display font — Big Shoulders Display (same as web .dsp, condensed 900).
 TextStyle displayStyle({double size = 54, Color color = AppColors.navy}) =>
-    GoogleFonts.fraunces(
+    GoogleFonts.bigShouldersDisplay(
       fontSize: size,
       fontWeight: FontWeight.w900,
       height: 1.02,

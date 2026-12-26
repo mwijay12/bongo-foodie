@@ -36,12 +36,11 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.pop()),
         title: Text(s.cart, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
       ),
       body: items.isEmpty
           ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Text('🍽️', style: TextStyle(fontSize: 72)),
+              const Icon(Icons.dinner_dining_rounded, size: 72, color: AppColors.orange),
               const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 40),
@@ -78,7 +77,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
                       totals.discount > 0
-                          ? (settings.sw ? 'Umepunguziwa ${tsh(totals.discount)} 🎉' : 'Discount applied 🎉')
+                          ? (settings.sw ? 'Umepunguziwa ${tsh(totals.discount)}' : 'Discount applied')
                           : (settings.sw ? 'Msimbo huu haupo. Angalia herufi zake.' : 'Invalid code.'),
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
                         color: totals.discount > 0 ? AppColors.green : AppColors.orangePressed))),

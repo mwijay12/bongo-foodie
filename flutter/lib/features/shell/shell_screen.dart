@@ -6,113 +6,92 @@ import 'package:go_router/go_router.dart';
 import '../../app/di.dart';
 import '../../app/theme.dart';
 
-/// BOTTOM NAV — floating pill (white, r30, soft shadow, margin 16, safe-area),
-/// 5 items with elevated orange circular cart FAB in the center + count badge.
+/// BOTTOM NAV — full-width navy bar like the website footer:
+/// Nyumbani · Menyu · Mpishi · Oda · Kikapu · Akaunti.
+/// Icons + labels, orange active state with a dot indicator on top,
+/// cart count badge. The navy strip above the content keeps the
+/// status bar area the same color (no overlap with phone clock/battery).
 class ShellScreen extends ConsumerWidget {
   final Widget child;
   const ShellScreen({super.key, required this.child});
 
   static const _tabs = [
-    ('/home', Icons.home_rounded, 'Nyumbani'),
-    ('/menu', Icons.restaurant_menu_rounded, 'Menyu'),
-    ('/cart', Icons.shopping_cart_rounded, 'Kikapu'),
-    ('/favorites', Icons.star_rounded, 'Vipendwa'),
-    ('/profile', Icons.person_rounded, 'Akaunti'),
+    ('/home', Icons.location_city_rounded),
+    ('/menu', Icons.restaurant_menu_rounded),
+    ('/mpishi', Icons.soup_kitchen_rounded),
+    ('/orders', Icons.location_on_rounded),
+    ('/cart', Icons.shopping_basket_rounded),
+    ('/profile', Icons.person_rounded),
   ];
-
-  int _indexFor(String loc) {
-    for (var i = 0; i < _tabs.length; i++) {
-      if (loc.startsWith(_tabs[i].$1)) return i;
-    }
-    return 0;
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final loc = GoRouterState.of(context).uri.toString();
-    final idx = _indexFor(loc);
+    final settings = ref.watch(settingsProvider);
+    final labels = settings.sw
+        ? const ['Nyumbani', 'Menyu', 'Mpishi', 'Oda', 'Kikapu', 'Akaunti']
+        : const ['Home', 'Menu', 'Chef', 'Orders', 'Cart', 'Account'];
+    final loc = GoRouterState.of(context).uri.path;
+    var idx = 0;
+    for (var i = 0; i < _tabs.length; i++) {
+      if (loc.startsWith(_tabs[i].$1)) {
+        idx = i;
+        break;
+      }
+    }
     final count = ref.watch(cartCountProvider);
-    final s = ref.watch(stringsProvider);
-    final labels = [s.home, s.menu, s.cart, s.favorites, s.account];
     return Scaffold(
-      body: Stack(children: [
-        child,
-        // Floating pill nav
-        Positioned(
-          left: 16, right: 16, bottom: 12,
-          child: SafeArea(
-            child: Container(
-              height: 68,
-              decoration: BoxDecoration(
-                color: AppColors.white, borderRadius: BorderRadius.circular(30),
-                boxShadow: [cardShadow()]),
-              child: Row(children: [
-                for (var i = 0; i < _tabs.length; i++)
-                  if (i == 2)
-                    _cartFab(context, count, labels[i], idx == i)
-                  else
-                    _navItem(context, i, idx == i, labels[i]),
-              ]),
-            ),
+      body: ColoredBox(
+        color: AppColors.navy,
+        child: SafeArea(top: true, bottom: false, child: child),
+      ),
+      bottomNavigationBar: Container(
+        color: AppColors.navy,
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 66,
+            child: Row(children: [
+              for (var i = 0; i < _tabs.length; i++)
+                Expanded(child: _item(context, i, i == idx, labels[i], count)),
+            ]),
           ),
         ),
-      ]),
-    );
-  }
-
-  Widget _navItem(BuildContext context, int i, bool active, String label) {
-    final (path, icon, _) = _tabs[i];
-    return Expanded(
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          context.go(path);
-        },
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, color: active ? AppColors.orange : AppColors.navy40, size: 24),
-          const SizedBox(height: 2),
-          Text(label, style: TextStyle(
-            fontSize: 11, fontWeight: FontWeight.w700,
-            color: active ? AppColors.orange : AppColors.navy40)),
-        ]),
       ),
     );
   }
 
-  Widget _cartFab(BuildContext context, int count, String label, bool active) {
-    return Expanded(
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          context.push('/cart');
-        },
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Stack(children: [
-            Container(
-              width: 52, height: 52,
-              decoration: BoxDecoration(
-                color: AppColors.orange, shape: BoxShape.circle,
-                boxShadow: [orangeGlow()]),
-              child: const Icon(Icons.shopping_cart_rounded, color: Colors.white, size: 24),
-            ),
-            if (count > 0)
-              Positioned(
-                right: -2, top: -2,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: AppColors.navy, borderRadius: BorderRadius.circular(10)),
-                  child: Text('$count', style: const TextStyle(
-                    color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
-                ),
+  Widget _item(BuildContext context, int i, bool active, String label, int cartCount) {
+    final (path, icon) = _tabs[i];
+    final color = active ? AppColors.orange : Colors.white.withValues(alpha: 0.62);
+    return InkWell(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        context.go(path);
+      },
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Container(
+          width: 6, height: 6,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: active ? AppColors.orange : Colors.transparent)),
+        const SizedBox(height: 3),
+        Stack(clipBehavior: Clip.none, children: [
+          Icon(icon, color: color, size: 24),
+          if (i == 4 && cartCount > 0)
+            Positioned(
+              right: -8, top: -4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: AppColors.orange, borderRadius: BorderRadius.circular(10)),
+                child: Text('$cartCount',
+                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
               ),
-          ]),
-          const SizedBox(height: 2),
-          Text(label, style: TextStyle(
-            fontSize: 11, fontWeight: FontWeight.w700,
-            color: active ? AppColors.orange : AppColors.navy40)),
+            ),
         ]),
-      ),
+        const SizedBox(height: 2),
+        Text(label, style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.w700)),
+      ]),
     );
   }
 }

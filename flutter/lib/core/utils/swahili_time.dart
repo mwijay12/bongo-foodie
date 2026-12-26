@@ -16,12 +16,6 @@ extension DayPeriodX on DayPeriod {
         DayPeriod.jioni => 'Evening',
         DayPeriod.usiku => 'Night',
       };
-  String get emoji => switch (this) {
-        DayPeriod.asubuhi => '🌅',
-        DayPeriod.mchana => '☀️',
-        DayPeriod.jioni => '🌇',
-        DayPeriod.usiku => '🌙',
-      };
   String get heroLine => switch (this) {
         DayPeriod.asubuhi =>
           'Jua linachomoza pwani. Harufu ya mandazi na chai inamsha miji.',

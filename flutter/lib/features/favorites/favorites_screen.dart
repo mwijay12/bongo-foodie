@@ -22,7 +22,7 @@ class FavoritesScreen extends ConsumerWidget {
         style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900))),
       body: dishes.isEmpty
           ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Text('⭐', style: TextStyle(fontSize: 64)),
+              const Icon(Icons.star_rounded, size: 64, color: AppColors.yellow),
               const SizedBox(height: 12),
               Text(settings.sw ? 'Hakuna vipendwa bado' : 'No favorites yet',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),

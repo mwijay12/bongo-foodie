@@ -33,11 +33,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String _orderId = '';
 
   static const _payments = [
-    ('M-Pesa', '📱', 'lipa'),
-    ('Airtel Money', '📲', 'lipa'),
-    ('Mixx by Yas', '💜', 'lipa'),
-    ('Kadi', '💳', 'lipa'),
-    ('Fedha Taslimu', '💵', 'cash'),
+    ('M-Pesa', Icons.phone_android_rounded, 'lipa'),
+    ('Airtel Money', Icons.smartphone_rounded, 'lipa'),
+    ('Mixx by Yas', Icons.wallet_rounded, 'lipa'),
+    ('Kadi', Icons.credit_card_rounded, 'lipa'),
+    ('Fedha Taslimu', Icons.money_rounded, 'cash'),
   ];
   static const _speeds = [
     ('haraka', 'Haraka 30dk', 'TSh 3,000'),
@@ -107,11 +107,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           const SizedBox(height: 16),
           Text(s.paymentMethod, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 10),
-          for (final (label, emoji, _) in _payments)
+          for (final (label, icon, _) in _payments)
             RadioListTile<String>(
               value: label, groupValue: draft.payLabel,
               title: Row(children: [
-                Text(emoji, style: const TextStyle(fontSize: 20)),
+                Icon(icon, size: 22, color: AppColors.navy),
                 const SizedBox(width: 10),
                 Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
               ]),
@@ -201,7 +201,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         SafeArea(child: Center(child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Text('🎉', style: TextStyle(fontSize: 80))
+            const Icon(Icons.celebration_rounded, size: 80, color: AppColors.yellow)
                 .animate().scale(begin: const Offset(0, 0), end: const Offset(1, 1),
                   duration: 600.ms, curve: Curves.easeOutBack),
             const SizedBox(height: 16),

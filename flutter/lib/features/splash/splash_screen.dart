@@ -94,7 +94,7 @@ class _SplashScreenState extends State<SplashScreen>
                 decoration: BoxDecoration(
                   color: AppColors.orange, borderRadius: BorderRadius.circular(AppRadius.pill),
                   boxShadow: [orangeGlow()]),
-                child: const Text('Bofya Kula ➤➤➤',
+                child: const Text('Bofya Kula',
                   style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
               ),
             ).animate().fadeIn(delay: 900.ms).slideY(begin: 0.3, end: 0, duration: 500.ms),
