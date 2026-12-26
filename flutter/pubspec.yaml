@@ -43,6 +43,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  shaders:
+    - assets/shaders/waves.frag
   assets:
     - assets/data/dishes.json
     - assets/data/areas.json
