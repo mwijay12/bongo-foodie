@@ -116,6 +116,21 @@ def android() -> None:
     manifest.write_text(text)
     print('  ✓ android:label = "Bongo Foodie"')
 
+    # Release builds must not crash inside Android Lint's JavaDoc parser
+    # (known lint/PSI incompatibility on some JDKs) — lint still runs in
+    # debug via `flutter analyze` equivalents; release only needs the APK.
+    gradle = ROOT / "android" / "app" / "build.gradle.kts"
+    if not gradle.exists():
+        gradle = ROOT / "android" / "app" / "build.gradle"
+    if gradle.exists():
+        g = gradle.read_text()
+        if "checkReleaseBuilds" not in g:
+            block = "lint { checkReleaseBuilds = false }"
+            g2 = re.sub(r"android\s*\{", "android {\n    " + block, g, count=1)
+            if g2 != g:
+                gradle.write_text(g2)
+                print("  ✓ lint.checkReleaseBuilds = false (app/build.gradle)")
+
 
 def ios() -> None:
     appicon = ROOT / "ios" / "Runner" / "Assets.xcassets" / "AppIcon.appiconset"
