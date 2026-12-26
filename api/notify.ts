@@ -3,7 +3,8 @@ import { createTransport } from "nodemailer";
 
 /**
  * Heads-up to the kitchen when an order arrives or a customer writes in the order chat.
- * Email goes out through Nodemailer (SMTP); SMS goes out through Beem when its keys are set.
+ * Email goes out through Nodemailer (SMTP). SMS goes out through an on-device Android gateway when
+ * SMS_GATEWAY_URL is set (using the kitchen SIM's SMS bundle), otherwise through Beem when its keys are set.
  * Configure the environment variables from .env.example in the Vercel project.
  */
 
@@ -123,15 +124,63 @@ function mailer() {
   return { to, from: env("MAIL_FROM", "SMTP_FROM") || user, transport: createTransport({ host, port, secure, auth: { user, pass } }) };
 }
 
-function smsConfig() {
-  const key = process.env.BEEM_API_KEY, secret = process.env.BEEM_SECRET_KEY, sender = process.env.BEEM_SENDER;
+type SmsConfig =
+  | { via: "device"; url: string; user: string; pass: string; sim?: number; phone: string }
+  | { via: "beem"; key: string; secret: string; sender: string; phone: string };
+
+function smsConfig(): SmsConfig | null {
   const digits = (process.env.KITCHEN_PHONE ?? "").replace(/\D/g, "");
   const phone = digits.startsWith("0") ? `255${digits.slice(1)}` : digits;
-  if (!key || !secret || !sender || !/^255[67]\d{8}$/.test(phone)) return null;
-  return { key, secret, sender, phone };
+  if (!/^255[67]\d{8}$/.test(phone)) return null;
+
+  const gateway = env("SMS_GATEWAY_URL");
+  if (gateway) {
+    let url: URL;
+    try {
+      url = new URL(gateway);
+    } catch {
+      console.error("sms gateway url invalid");
+      return null;
+    }
+    if (url.protocol !== "https:") {
+      console.error("sms gateway url must use https");
+      return null;
+    }
+    const user = env("SMS_GATEWAY_USER"), pass = env("SMS_GATEWAY_PASS");
+    if (!user || !pass) {
+      console.error("sms gateway credentials missing");
+      return null;
+    }
+    const simRaw = Number(env("SMS_GATEWAY_SIM") || 0);
+    const sim = Number.isInteger(simRaw) && simRaw >= 1 && simRaw <= 3 ? simRaw : undefined;
+    return { via: "device", url: url.toString(), user, pass, sim, phone };
+  }
+
+  const key = process.env.BEEM_API_KEY, secret = process.env.BEEM_SECRET_KEY, sender = process.env.BEEM_SENDER;
+  if (!key || !secret || !sender) return null;
+  return { via: "beem", key, secret, sender, phone };
 }
 
-async function sendSms(cfg: NonNullable<ReturnType<typeof smsConfig>>, message: string): Promise<boolean> {
+async function sendSms(cfg: SmsConfig, message: string): Promise<boolean> {
+  if (cfg.via === "device") {
+    const payload: { textMessage: { text: string }; phoneNumbers: string[]; simNumber?: number } = {
+      textMessage: { text: message.slice(0, 160) },
+      phoneNumbers: [`+${cfg.phone}`],
+    };
+    if (cfg.sim) payload.simNumber = cfg.sim;
+    const r = await fetch(cfg.url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Basic ${Buffer.from(`${cfg.user}:${cfg.pass}`).toString("base64")}`,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!r.ok) console.error("sms gateway", r.status, (await r.text()).slice(0, 300));
+    return r.ok;
+  }
+
   const r = await fetch("https://apisms.beem.africa/v1/send", {
     method: "POST",
     headers: {

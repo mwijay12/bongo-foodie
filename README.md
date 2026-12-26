@@ -43,7 +43,7 @@
 ### Arifa kwa jiko
 
 - Oda mpya na ujumbe wa mteja hupiga `POST /api/notify` bila kuzuia kiolesura.
-- Barua pepe hutumwa kwa Nodemailer SMTP; SMS kwa Beem Africa ikiwa funguo zimewekwa. Bila funguo, arifa zinarukwa kwa upole na app inaendelea kufanya kazi.
+- Barua pepe hutumwa kwa Nodemailer SMTP. Kwa SMS, unaweza kutumia SIM ya jiko kupitia Android SMS Gateway (bila mtoa huduma wa malipo) au Beem Africa kama funguo zake zimewekwa. Bila funguo, arifa zinarukwa kwa upole na app inaendelea kufanya kazi.
 
 ## Picha
 
@@ -61,7 +61,7 @@
 ## Jinsi inavyofanya kazi
 
 <p align="center">
-  <img src="docs/assets/architecture.svg" alt="Mchoro wa usanifu: mteja na jiko wanatumia BongoFoodie SPA inayozungumza moja kwa moja na Cloud Firestore; Vercel Function /api/notify inasoma oda na kutuma barua pepe kwa SMTP na SMS kwa Beem." width="100%">
+  <img src="docs/assets/architecture.svg" alt="Mchoro wa usanifu: mteja na jiko wanatumia BongoFoodie SPA inayozungumza moja kwa moja na Cloud Firestore; Vercel Function /api/notify inasoma oda na kutuma barua pepe kwa SMTP na SMS kwa SIM ya jiko au Beem." width="100%">
 </p>
 
 - **SPA** (`src/`) inajengwa na Vite kama faili moja la `dist/index.html` na kutumia `HashRouter`, hivyo link zinafanya kazi kwenye hosting yoyote.
@@ -78,7 +78,7 @@
 | Kujenga | Vite 7 + `vite-plugin-singlefile` |
 | Data na uthibitisho | Cloud Firestore + Firebase Auth (Google provider); Firestore Security Rules |
 | Mpishi AI | Vercel Function `api/ai.ts`; Inception (`mercury-2.5`, kwanza) na Agnes (`agnes-3.0-flash`, akiba), pamoja na mpishi wa ndani wa kifaa |
-| Arifa | Vercel Function, Nodemailer (SMTP), Beem Africa (SMS, hiari) |
+| Arifa | Vercel Function, Nodemailer (SMTP), Android SMS Gateway (SIM ya jiko, hiari) au Beem Africa (SMS, hiari) |
 | PWA | Web App Manifest, service worker (`public/sw.js`), aikoni za kifaa na iOS |
 | Ramani na data | Data ya OpenStreetMap ya Dar es Salaam (© waichangiaji wa OpenStreetMap), iliyopakiwa na `tools/build-dar.mjs`; mapishi kutoka TheMealDB |
 
@@ -128,7 +128,14 @@ Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye maz
 | `AGNES_API_KEY` au `AGNES_API_KEYS`, `AGNES_API_BASE_URL`, `AGNES_MODEL` | Mpishi AI (akiba) | Funguo moja au orodha iliyotenganishwa kwa koma; chaguo-msingi `agnes-3.0-flash` |
 | `INCEPTION_MAX_TOKENS`, `AGNES_MAX_TOKENS` | Hiari | Ukomo wa tokeni kwa kila mtoa huduma |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `ADMIN_NOTIFICATION_EMAIL` | Barua pepe | SMTP ya kutuma; Gmail inahitaji App Password. Majina ya zamani `MAIL_FROM` → `SMTP_FROM` na `KITCHEN_EMAIL` → `ADMIN_NOTIFICATION_EMAIL` bado yanatumika kama akiba |
-| `BEEM_API_KEY`, `BEEM_SECRET_KEY`, `BEEM_SENDER`, `KITCHEN_PHONE` | SMS (hiari) | Beem Africa; `KITCHEN_PHONE` inaweza kuwa `0712...` au `2557...` |
+| `SMS_GATEWAY_URL`, `SMS_GATEWAY_USER`, `SMS_GATEWAY_PASS`, `SMS_GATEWAY_SIM` | SMS kupitia simu ya jiko (hiari) | URL kamili ya HTTPS ya kifaa (mf. `https://.../message`), username/password ya Local Server, na SIM 1–3 (hiari). Ikijazwa, Beem haitumiki |
+| `BEEM_API_KEY`, `BEEM_SECRET_KEY`, `BEEM_SENDER`, `KITCHEN_PHONE` | SMS kupitia Beem (hiari) | Beem Africa; `KITCHEN_PHONE` inaweza kuwa `0712...` au `2557...` |
+
+**SMS bila mtoa huduma wa malipo (SIM ya jiko):** Pakua na usakinishe app ya open-source [capcom6/android-sms-gateway](https://github.com/capcom6/android-sms-gateway) kwenye simu ya Android yenye SIM ya jiko (Android 6+). Weka `Local Server` mode, idhinisha `SEND_SMS`, kisha washa service na itakuwa inatoa API kama `http://<device-ip>:8080/message` pamoja na username/password. Kwa kuwa Vercel iko mtandaoni, fungua hiyo local server kwa HTTPS tunnel (mf. Cloudflare Tunnel au Tailscale Funnel) na weka URL ya HTTPS kama `SMS_GATEWAY_URL` pamoja na `SMS_GATEWAY_USER`, `SMS_GATEWAY_PASS`, `KITCHEN_PHONE` kwenye Vercel. Kama simu ina SIM mbili, weka `SMS_GATEWAY_SIM=1` au `2`.
+
+- Simu lazima ibaki imewashwa, na internet, na usizime battery optimization ya app; SMS hutumwa kwa kifurushi cha SMS/airtime ya SIM yako, si kifurushi cha intaneti.
+- Kikomo cha SMS: arifa moja ni herufi 160; ukishaweka `SMS_GATEWAY_URL`, Beem na funguo zake hazitumiki. Vercel Function inasubiri hadi sekunde 6 kwa kifaa; ikiwa simu iko offline, hali ya SMS inakuwa `failed` lakini oda haizuiliki.
+- Usiweke username/password kwenye browser; zinakaa kwenye environment variables za Vercel pekee na hupitishwa kwa HTTPS Basic Auth kwa gateway.
 
 **API:** `POST /api/notify` na body `{"kind":"order"|"chat","orderId":"BF-XXXXXX","text":"..."}` (`text` inahitajika kwa `chat`, hadi herufi 400). Huitwa kiotomatiki na app baada ya oda kuundwa na baada ya mteja kutuma ujumbe; hakuna kiolesura kinachosubiri jibu lake.
 
@@ -141,7 +148,7 @@ Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye maz
 - Oda na gumzo vinaweza kuundwa bila akaunti, lakini kuona oda zote, kusoma `orderContacts`, kuhariri menyu, mipangilio au picha, au kujibu kama jiko kunahitaji barua pepe iliyo kwenye `staff()`.
 - Mteja anaweza kuweka alama za `sentAt`, `receivedAt` na `cancelledAt` mara moja tu.
 - Ujumbe wa gumzo ni herufi 1–400; `from: "kitchen"` linahitaji `staff()` na oda lazima iwepo. Hakuna `update` wala `delete` ya ujumbe.
-- `/api/notify` na `/api/ai` hazihitaji funguo za siri upande wa mteja; funguo za SMTP, Beem, Inception na Agnes zinakaa kwenye environment variables za Vercel. Pembejeo zote za API huthibitishwa na kupunguzwa ukubwa kabla ya kutumika.
+- `/api/notify` na `/api/ai` hazihitaji funguo za siri upande wa mteja; funguo za SMTP, Beem, SMS gateway, Inception na Agnes zinakaa kwenye environment variables za Vercel. Pembejeo zote za API huthibitishwa na kupunguzwa ukubwa kabla ya kutumika.
 - Service worker huhifadhi shell ya app pekee; maombi ya `/api/*`, Firestore na taarifa binafsi hayahifadhiwi kwenye cache ya offline.
 
 ## Kwenye Vercel
@@ -149,7 +156,7 @@ Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye maz
 `vercel.json` iko tayari: framework `vite`, build `npm run build`, output `dist`, `api/notify.ts` kama function yenye `maxDuration` 10, na `api/ai.ts` yenye `maxDuration` 30.
 
 1. Ingiza repo kwenye Vercel (au kimbiza `npx vercel --prod`).
-2. Weka environment variables za AI (`INCEPTION_*`, `AGNES_*`) na SMTP/Beem kwenye project ya Vercel; angalia `.env.example`.
+2. Weka environment variables za AI (`INCEPTION_*`, `AGNES_*`), SMTP na SMS (`SMS_GATEWAY_*` au `BEEM_*`) kwenye project ya Vercel; angalia `.env.example`.
 3. Ongeza domain ya production (mf. `bongofoodie.vercel.app`) kwenye Firebase Auth → Settings → Authorized domains; bila hivyo Google sign-in ya wafanyakazi itakataa domain.
 4. PWA inahitaji HTTPS (Vercel hutoa kiotomatiki); service worker na install prompt hufanya kazi kwenye build ya production, si kwenye `vite dev`.
 
@@ -157,7 +164,7 @@ Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye maz
 
 ```text
 api/ai.ts              Vercel Function: mpishi AI (Inception kwanza, Agnes akiba)
-api/notify.ts          Vercel Function: barua pepe (SMTP) na SMS (Beem)
+api/notify.ts          Vercel Function: barua pepe (SMTP) na SMS (SIM ya jiko au Beem)
 brand/                 Logo, icon na files za brand
 docs/                  Picha na michoro ya README hii
 public/                Manifest, service worker, aikoni za PWA na favicon
