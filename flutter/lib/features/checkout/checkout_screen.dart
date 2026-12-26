@@ -9,6 +9,7 @@ import '../../app/theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/swahili_time.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/dar_map.dart';
 import '../../core/widgets/skyline.dart';
 import '../../data/models/models.dart';
 
@@ -59,6 +60,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final totals = ref.watch(cartTotalsProvider);
     final areas = ref.watch(areasProvider);
     final shop = ref.watch(shopSettingsProvider).value ?? const ShopSettings();
+    final selArea = areas.where((a) => a.id == draft.areaId).firstOrNull ??
+        (areas.isEmpty ? null : areas.first);
 
     if (_done) return _success(context, ref);
 
@@ -84,6 +87,30 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             onChanged: (v) => ref.read(checkoutProvider.notifier).state =
                 draft.copyWith(areaId: v ?? draft.areaId),
           ),
+          const SizedBox(height: 12),
+          if (selArea != null)
+            DarMapPicker(
+              lat: selArea.lat, lng: selArea.lng, height: 220,
+              loadingHint: settings.sw ? 'Ramani inapakiwa…' : 'Loading map…',
+              onPick: (lat, lng) {
+                final a = _nearestArea(areas, lat, lng);
+                if (a != null) {
+                  HapticFeedback.selectionClick();
+                  ref.read(checkoutProvider.notifier).state =
+                      draft.copyWith(areaId: a.id);
+                  showBongoToast(context,
+                    settings.sw ? 'Eneo: ${a.name} · km ${a.km.toStringAsFixed(1)}'
+                                : 'Area: ${a.name} · km ${a.km.toStringAsFixed(1)}');
+                }
+              },
+            ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.05, end: 0, duration: 450.ms),
+          if (selArea != null) ...[
+            const SizedBox(height: 8),
+            Text(settings.sw
+                ? 'Gusa ramani mahali ulipo — tutachagua eneo lililo karibu.'
+                : 'Tap the map where you are — we pick the nearest area.',
+              style: const TextStyle(fontSize: 12.5, color: AppColors.navy40)),
+          ],
           const SizedBox(height: 12),
           TextField(controller: _name, decoration: InputDecoration(labelText: s.name)),
           const SizedBox(height: 12),
@@ -234,4 +261,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       ]),
     );
   }
+}
+
+
+/// Nearest delivery area to a tapped map point (approx. km² distance).
+DeliveryArea? _nearestArea(List<DeliveryArea> areas, double lat, double lng) {
+  DeliveryArea? best;
+  var bd = 1e18;
+  for (final a in areas) {
+    final dLat = (a.lat - lat) * 111.0;
+    final dLng = (a.lng - lng) * 111.0;
+    final d = dLat * dLat + dLng * dLng;
+    if (d < bd) {
+      bd = d;
+      best = a;
+    }
+  }
+  return best;
 }

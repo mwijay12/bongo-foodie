@@ -120,7 +120,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.80),
                 itemCount: list.length,
-                itemBuilder: (_, i) => _DishGridCard(dish: list[i], index: i),
+                itemBuilder: (_, i) => _DishGridCard(key: ValueKey(list[i].id), dish: list[i], index: i),
               ),
             ),
         ]),
@@ -132,7 +132,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
 class _DishGridCard extends ConsumerWidget {
   final Dish dish;
   final int index;
-  const _DishGridCard({required this.dish, required this.index});
+  const _DishGridCard({super.key, required this.dish, required this.index});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
@@ -168,7 +168,7 @@ class _DishGridCard extends ConsumerWidget {
               Text(dish.nameFor(settings.sw),
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                 maxLines: 1, overflow: TextOverflow.ellipsis),
-              Text('${chef?.name ?? ''} · ★ ${dish.rating.toStringAsFixed(1)}',
+              Text(chef?.name ?? '',
                 style: const TextStyle(fontSize: 11, color: AppColors.navy40)),
               const SizedBox(height: 6),
               Row(children: [
@@ -190,7 +190,7 @@ class _DishGridCard extends ConsumerWidget {
             ]),
           ),
         ]),
-      ).animate().fadeIn(delay: (index * 50).ms).slideY(begin: 0.06, end: 0, duration: 350.ms),
+      ).animate().fadeIn(delay: ((index > 6 ? 6 : index) * 50).ms).slideY(begin: 0.06, end: 0, duration: 350.ms),
     );
   }
 }

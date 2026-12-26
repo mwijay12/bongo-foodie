@@ -151,7 +151,16 @@ class _CartRow extends ConsumerWidget {
         child: const Icon(Icons.delete_rounded, color: Colors.white)),
       onDismissed: (_) {
         ref.read(cartProvider.notifier).remove(item.key);
-        showBongoToast(context, settings.sw ? 'Imeondolewa' : 'Removed');
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(settings.sw ? 'Imeondolewa kikapuni' : 'Removed from cart'),
+          action: SnackBarAction(
+            label: settings.sw ? 'Rudia' : 'Undo',
+            textColor: AppColors.yellow,
+            onPressed: () => ref.read(cartProvider.notifier).add(item)),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+          duration: const Duration(seconds: 4),
+        ));
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),

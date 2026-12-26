@@ -116,11 +116,14 @@ class Chef {
 
 class DeliveryArea {
   final String id, name, district;
-  final double km;
-  const DeliveryArea({required this.id, required this.name, required this.district, required this.km});
+  final double km, lat, lng;
+  const DeliveryArea({required this.id, required this.name, required this.district, required this.km,
+    this.lat = -6.8174, this.lng = 39.2803});
   factory DeliveryArea.fromJson(Map<String, dynamic> j) => DeliveryArea(
         id: j['id'] as String, name: j['name'] as String? ?? '',
-        district: j['district'] as String? ?? '', km: (j['km'] as num?)?.toDouble() ?? 0);
+        district: j['district'] as String? ?? '', km: (j['km'] as num?)?.toDouble() ?? 0,
+        lat: (j['lat'] as num?)?.toDouble() ?? -6.8174,
+        lng: (j['lng'] as num?)?.toDouble() ?? 39.2803);
   /// Motorbike pace ~23 km/h + handover (same as web rideMinutes).
   int get rideMinutes => (4 + km * 2.6).round();
 }
