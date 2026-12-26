@@ -31,8 +31,12 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
     final period = ref.watch(effectivePeriodProvider);
 
     final chips = [
-      ('zote', s.all), ('asubuhi', 'Asubuhi'), ('mchana', 'Mchana'),
-      ('jioni', 'Jioni'), ('usiku', 'Usiku'), ('mpya', s.new_),
+      ('zote', s.all, 'assets/plates/wali-nazi.webp'),
+      ('asubuhi', 'Asubuhi', 'assets/plates/juisi.webp'),
+      ('mchana', 'Mchana', 'assets/plates/pilau.webp'),
+      ('jioni', 'Jioni', 'assets/plates/mishkaki.webp'),
+      ('usiku', 'Usiku', 'assets/plates/burger.webp'),
+      ('mpya', s.new_, 'assets/plates/pizza.webp'),
     ];
     var list = dishes.toList();
     if (_filter == 'mpya') {
@@ -60,13 +64,13 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
             ),
           )),
           SliverToBoxAdapter(child: SizedBox(
-            height: 46,
+            height: 54,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               itemCount: chips.length,
               itemBuilder: (_, i) {
-                final (id, label) = chips[i];
+                final (id, label, img) = chips[i];
                 final active = _filter == id;
                 return GestureDetector(
                   onTap: () {
@@ -76,14 +80,18 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     margin: const EdgeInsets.only(right: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
                     decoration: BoxDecoration(
                       color: active ? AppColors.orange : AppColors.white,
                       borderRadius: BorderRadius.circular(AppRadius.chip),
                       boxShadow: [cardShadow()]),
-                    child: Text(label, style: TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 13,
-                      color: active ? Colors.white : AppColors.navy)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      ClipOval(child: Image.asset(img, width: 26, height: 26, fit: BoxFit.cover)),
+                      const SizedBox(width: 7),
+                      Text(label, style: TextStyle(
+                        fontWeight: FontWeight.w800, fontSize: 13,
+                        color: active ? Colors.white : AppColors.navy)),
+                    ]),
                   ),
                 );
               },
@@ -94,7 +102,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
               padding: const EdgeInsets.all(20),
               sliver: SliverGrid.builder(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.82),
+                  crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.80),
                 itemCount: 6, itemBuilder: (_, __) => const SkeletonCard()),
             )
           else if (list.isEmpty)
@@ -110,7 +118,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
               sliver: SliverGrid.builder(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.82),
+                  crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.80),
                 itemCount: list.length,
                 itemBuilder: (_, i) => _DishGridCard(dish: list[i], index: i),
               ),
@@ -139,7 +147,13 @@ class _DishGridCard extends ConsumerWidget {
             ClipRRect(
               borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
               child: Hero(tag: 'dish-${dish.id}',
-                child: DishImage(dish: dish, width: double.infinity, height: 110))),
+                child: DishImage(dish: dish, width: double.infinity, height: 118))),
+            Positioned(top: 8, left: 8, child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(12)),
+              child: Text('★ ${dish.rating.toStringAsFixed(1)}',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.navy)))),
             Positioned(top: 8, right: 8, child: FavButton(dishId: dish.id)),
             Positioned(bottom: 8, left: 8, child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

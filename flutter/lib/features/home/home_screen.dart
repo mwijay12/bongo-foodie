@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide DayPeriod;
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -71,7 +73,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onRefresh: () async => ref.invalidate(menuLoadedProvider),
         child: ListView(
           controller: _scroll,
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: const EdgeInsets.only(bottom: 104),
           children: [
             // ── Website-style navy top bar: logo + live Swahili clock + Zaidi ──
             Container(
@@ -95,6 +97,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const SizedBox(width: 6),
                 Text(swahiliClock(clock, sw: settings.sw),
                   style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+                GestureDetector(
+                  onTap: () => context.push('/profile'),
+                  child: Container(
+                    width: 36, height: 36, margin: const EdgeInsets.only(left: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14), shape: BoxShape.circle),
+                    child: const Icon(Icons.person_rounded, color: Colors.white, size: 20)),
+                ),
                 PopupMenuButton<String>(
                   color: AppColors.white,
                   icon: Text(settings.sw ? 'Zaidi' : 'More',
@@ -104,8 +114,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     if (v == 'chefs') context.push('/chefs');
                     if (v == 'fav') context.push('/favorites');
                     if (v == 'help') context.push('/help');
+                    if (v == 'account') context.push('/profile');
                   },
                   itemBuilder: (_) => [
+                    PopupMenuItem(value: 'account', child: Text(s.account)),
                     PopupMenuItem(value: 'story', child: Text(s.ourStory)),
                     PopupMenuItem(value: 'chefs', child: Text(s.ourChefs)),
                     PopupMenuItem(value: 'fav', child: Text(s.favorites)),
@@ -436,12 +448,31 @@ class _PromoCarouselState extends State<_PromoCarousel> {
     ('Usafiri wa bure', 'Kwa oda zaidi ya TSh 20,000', Icons.two_wheeler_rounded),
     ('Pointi mara mbili', 'Kila Ijumaa — kusanya zaidi', Icons.stars_rounded),
   ];
+  final _pageCtrl = PageController();
+  Timer? _auto;
+  @override
+  void initState() {
+    super.initState();
+    _auto = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_pageCtrl.hasClients) return;
+      _pageCtrl.animateToPage((widget.idx + 1) % _promos.length,
+        duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+    });
+  }
+
+  @override
+  void dispose() {
+    _auto?.cancel();
+    _pageCtrl.dispose();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) {
     return Column(children: [
       SizedBox(
         height: 110,
         child: PageView.builder(
+          controller: _pageCtrl,
           itemCount: _promos.length,
           onPageChanged: widget.onPage,
           itemBuilder: (_, i) {
@@ -498,22 +529,22 @@ class _CategoryRow extends StatelessWidget {
   final ValueChanged<String> onPick;
   const _CategoryRow({required this.selected, required this.onPick});
   static const _cats = [
-    ('wali', Icons.dinner_dining_rounded, 'Wali & Mboga'),
-    ('choma', Icons.whatshot_rounded, 'Nyama Choma'),
-    ('mchuzi', Icons.set_meal_rounded, 'Samaki'),
-    ('vitafunwa', Icons.bakery_dining_rounded, 'Chapati/Mandazi'),
-    ('maalum', Icons.lunch_dining_rounded, 'Vitafunio'),
-    ('vinywaji', Icons.local_drink_rounded, 'Vinywaji'),
+    ('wali', 'assets/plates/pilau.webp', 'Wali & Mboga'),
+    ('choma', 'assets/plates/nyama.webp', 'Nyama Choma'),
+    ('mchuzi', 'assets/plates/samaki.webp', 'Samaki'),
+    ('vitafunwa', 'assets/plates/kuku-chapati.webp', 'Chapati/Mandazi'),
+    ('maalum', 'assets/plates/pizza.webp', 'Vitafunio'),
+    ('vinywaji', 'assets/plates/juisi.webp', 'Vinywaji'),
   ];
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 92,
+        height: 108,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 20),
           itemCount: _cats.length,
           itemBuilder: (_, i) {
-            final (id, icon, label) = _cats[i];
+            final (id, img, label) = _cats[i];
             final active = selected == id;
             return GestureDetector(
               onTap: () {
@@ -521,17 +552,25 @@ class _CategoryRow extends StatelessWidget {
                 context.go('/menu');
               },
               child: Container(
-                width: 78, margin: const EdgeInsets.only(right: 12),
+                width: 94, margin: const EdgeInsets.only(right: 12),
                 decoration: BoxDecoration(
-                  color: active ? AppColors.orange : AppColors.white,
-                  borderRadius: BorderRadius.circular(20), boxShadow: [cardShadow()]),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(icon, size: 26, color: active ? Colors.white : AppColors.navy),
-                  const SizedBox(height: 4),
-                  Text(label, textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                      color: active ? Colors.white : AppColors.navy)),
-                ]),
+                  borderRadius: BorderRadius.circular(20), boxShadow: [cardShadow()],
+                  border: Border.all(
+                    color: active ? AppColors.orange : Colors.transparent, width: 2.5)),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Stack(children: [
+                    Image.asset(img, fit: BoxFit.cover, width: double.infinity, height: double.infinity),
+                    Positioned(left: 0, right: 0, bottom: 0, height: 54,
+                      child: DecoratedBox(decoration: BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                          colors: [Colors.transparent, AppColors.navy.withValues(alpha: 0.78)])))),
+                    Positioned(left: 8, right: 8, bottom: 8,
+                      child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 11.5,
+                          fontWeight: FontWeight.w800, height: 1.15))),
+                  ]),
+                ),
               ),
             );
           },
@@ -566,7 +605,7 @@ class _TrendingRow extends ConsumerWidget {
                 Stack(children: [
                   ClipRRect(
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
-                    child: DishImage(dish: d, width: 200, height: 120)),
+                    child: Hero(tag: 'dish-${d.id}', child: DishImage(dish: d, width: 200, height: 120))),
                   Positioned(top: 8, right: 8, child: FavButton(dishId: d.id)),
                   Positioned(bottom: 8, left: 8, child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

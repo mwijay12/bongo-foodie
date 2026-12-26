@@ -25,6 +25,7 @@ iOS:
 
 Idempotent — safe to run repeatedly. Stdlib only.
 """
+import json
 import re
 import shutil
 import sys
@@ -161,11 +162,102 @@ def ios() -> None:
         plist.write_text(text)
 
 
+def android_signing() -> None:
+    """Stable release signing from signing/key.properties (CI writes it
+    from the BF_KEYSTORE_PASSWORD secret; flutter/signing/bongofoodie.p12
+    is committed). Skip = debug signing (ephemeral CI key)."""
+    props_src = ROOT / "signing" / "key.properties"
+    gradle = ROOT / "android" / "app" / "build.gradle.kts"
+    if not gradle.exists():
+        print("Signing: build.gradle.kts not found — skipped")
+        return
+    text = gradle.read_text()
+    if "bfHasSigning" in text:
+        print("Signing: already configured")
+        return
+    if not props_src.exists():
+        print("Signing: no signing/key.properties — debug signing stays")
+        return
+    shutil.copy2(props_src, ROOT / "android" / "key.properties")
+    block = """    val bfSigningProps = java.util.Properties()
+    val bfSigningFile = rootProject.file("key.properties")
+    val bfHasSigning = bfSigningFile.exists()
+    if (bfHasSigning) bfSigningProps.load(bfSigningFile.inputStream())
+    signingConfigs {
+        create("release") {
+            if (bfHasSigning) {
+                keyAlias = bfSigningProps.getProperty("keyAlias")
+                keyPassword = bfSigningProps.getProperty("keyPassword")
+                storeFile = file(bfSigningProps.getProperty("storeFile"))
+                storePassword = bfSigningProps.getProperty("storePassword")
+            }
+        }
+    }
+"""
+    text = re.sub(r"android\s*\{", "android {\n" + block, text, count=1)
+    text = text.replace(
+        'signingConfig = signingConfigs.getByName("debug")',
+        'signingConfig = if (bfHasSigning) signingConfigs.getByName("release") else signingConfigs.getByName("debug")')
+    gradle.write_text(text)
+    print("✓ release signing enabled (stable keystore)")
+
+
+def android_firebase() -> None:
+    """If flutter/google-services.json exists: copy it into the app,
+    apply the google-services Gradle plugin, and sync the Android
+    appId into lib/firebase_options.dart. See FIREBASE.md."""
+    src = ROOT / "google-services.json"
+    if not src.exists():
+        print("Firebase: no flutter/google-services.json — skipped (see FIREBASE.md)")
+        return
+    app_dir = ROOT / "android" / "app"
+    shutil.copy2(src, app_dir / "google-services.json")
+    print("✓ google-services.json -> android/app/")
+    settings = ROOT / "android" / "settings.gradle.kts"
+    if settings.exists():
+        s = settings.read_text()
+        if "google-services" not in s:
+            s = re.sub(r'(id\("dev\.flutter\.flutter-plugin-loader"[^)]*\))',
+                       r'\1\n    id("com.google.gms.google-services") version "4.4.2" apply false',
+                       s, count=1)
+            settings.write_text(s)
+            print("✓ google-services plugin (settings.gradle.kts)")
+    gradle = app_dir / "build.gradle.kts"
+    if gradle.exists():
+        g = gradle.read_text()
+        if 'id("com.google.gms.google-services")' not in g:
+            g = re.sub(r'(id\("dev\.flutter\.flutter-gradle-plugin"[^)]*\))',
+                       r'\1\n    id("com.google.gms.google-services")', g, count=1)
+            gradle.write_text(g)
+            print("✓ google-services plugin (app/build.gradle.kts)")
+    try:
+        data = json.loads(src.read_text())
+        pkg = "com.bongofoodie.bongofoodie"
+        app_id = None
+        for client in data.get("client", []):
+            info = client.get("client_info", {})
+            if info.get("android_client_info", {}).get("package_name") == pkg:
+                app_id = info.get("mobilesdk_app_id")
+                break
+        if app_id:
+            fo = ROOT / "lib" / "firebase_options.dart"
+            t = fo.read_text()
+            t2 = re.sub(r"(FirebaseOptions android = FirebaseOptions\([^)]*?appId: ')[^']*(')",
+                        r"\g<1>" + app_id + r"\g<2>", t, count=1, flags=re.S)
+            if t2 != t:
+                fo.write_text(t2)
+                print(f"✓ firebase_options android appId synced ({app_id})")
+    except Exception as e:  # noqa: BLE001
+        print(f"Firebase appId sync skipped: {e}")
+
+
 def main() -> int:
     if not ICONS.exists():
         print(f"Icon source not found at {ICONS}", file=sys.stderr)
         return 1
     android()
+    android_signing()
+    android_firebase()
     ios()
     print("\nNative setup done — Bongo Foodie is ready to build. 🍽️")
     return 0

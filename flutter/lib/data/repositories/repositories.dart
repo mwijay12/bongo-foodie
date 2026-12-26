@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -77,13 +78,13 @@ class MenuRepository {
     // Live overrides from Firestore (best-effort; offline keeps bundled menu).
     if (firebaseReady && _fs != null) {
       try {
-        final shop = await _fs!.doc('config/shop').get();
+        final shop = await _fs!.doc('config/shop').get().timeout(const Duration(seconds: 4));
         if (shop.exists && shop.data() != null) {
           _settings = ShopSettings.fromJson(shop.data()!);
         }
-        final menu = await _fs!.doc('config/menu').get();
+        final menu = await _fs!.doc('config/menu').get().timeout(const Duration(seconds: 4));
         if (menu.exists && menu.data() != null) _applyMenuDoc(menu.data()!);
-        final imgs = await _fs!.collection('dishImages').get();
+        final imgs = await _fs!.collection('dishImages').get().timeout(const Duration(seconds: 4));
         for (final d in imgs.docs) {
           final url = d.data()['image'] as String?;
           final cur = dishById(d.id);

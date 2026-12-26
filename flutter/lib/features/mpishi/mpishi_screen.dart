@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/di.dart';
 import '../../app/theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/swahili_time.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models/models.dart';
 
@@ -51,10 +52,22 @@ class _MpishiScreenState extends ConsumerState<MpishiScreen> {
 
   int? _budget(String q) {
     final m = RegExp(r'(\d{1,3}(?:[.,]\d{3})+|\d{3,7})').firstMatch(q);
-    if (m == null) return null;
-    var v = int.tryParse(m.group(1)!.replaceAll(RegExp(r'[.,]'), '')) ?? 0;
-    if (q.substring(m.end).contains('elfu')) v *= 1000;
-    return v > 0 ? v : null;
+    if (m != null) {
+      var v = int.tryParse(m.group(1)!.replaceAll(RegExp(r'[.,]'), '')) ?? 0;
+      if (q.substring(m.end).contains('elfu')) v *= 1000;
+      if (v > 0) return v;
+    }
+    const words = {
+      'moja': 1, 'mbili': 2, 'tatu': 3, 'nne': 4, 'tano': 5,
+      'sita': 6, 'saba': 7, 'nane': 8, 'tisa': 9, 'kumi': 10,
+    };
+    for (final e in words.entries) {
+      if (q.contains(e.key)) {
+        final after = q.substring(q.indexOf(e.key) + e.key.length);
+        return after.contains('elfu') ? e.value * 1000 : e.value * 1000;
+      }
+    }
+    return null;
   }
 
   List<Dish> _filter(String ql, List<Dish> all) {
@@ -71,8 +84,20 @@ class _MpishiScreenState extends ConsumerState<MpishiScreen> {
             hay.contains('beef') || hay.contains('ngombe'));
       }).toList();
     }
-    if (ql.contains('kali') || ql.contains('pilipili')) {
+    if ((ql.contains('kali') || ql.contains('pilipili')) && !ql.contains('bila pilipili')) {
       list = list.where((d) => d.spice >= 2).toList();
+    }
+    if (ql.contains('bila pilipili') || ql.contains('sinunui pilipili') || ql.contains('hapana pilipili')) {
+      list = list.where((d) => d.spice == 0).toList();
+    }
+    if (ql.contains('afya') || ql.contains('healthy')) {
+      list = list.where((d) => d.kcal <= 600).toList();
+    }
+    if (ql.contains('watoto')) {
+      list = list.where((d) => d.spice == 0 && d.price <= 9000).toList();
+    }
+    if (ql.contains('kitamu') || ql.contains('vitamu')) {
+      list = list.where((d) => d.category == 'vinywaji').toList();
     }
     if (ql.contains('samaki')) {
       list = list.where((d) => '${d.name} ${d.nameEn}'.toLowerCase().contains('samaki')).toList();
@@ -134,7 +159,19 @@ class _MpishiScreenState extends ConsumerState<MpishiScreen> {
             : 'Nothing matched exactly — here are affordable, popular dishes:';
       } else {
         dishes = dishes.take(3).toList();
-        if (ql.contains('habari') || ql.contains('jambo') || ql.contains('hello') || ql.contains('karibu')) {
+        const known = ['haraka', 'nyama', 'kali', 'pilipili', 'samaki', 'kuku', 'pilau',
+          'biryani', 'njaa', 'kubwa', 'asubuhi', 'mchana', 'jioni', 'usiku', 'kitamu',
+          'afya', 'watoto', 'chap'];
+        final vague = budget == null && !known.any(ql.contains);
+        if (vague) {
+          final period = ref.read(effectivePeriodProvider);
+          final pd = all.where((d) => d.suits(period.id)).toList()
+            ..sort((a, b) => b.rating.compareTo(a.rating));
+          if (pd.isNotEmpty) dishes = pd.take(3).toList();
+          reply = sw
+              ? 'Kwa saa hii (${period.labelSw.toLowerCase()}), watu wa Dar wanapenda hizi:'
+              : 'Right now (${period.labelEn.toLowerCase()}), Dar loves these:';
+        } else if (ql.contains('habari') || ql.contains('jambo') || ql.contains('hello') || ql.contains('karibu')) {
           reply = sw ? 'Karibu tena! Hizi ni sahani zinazovuma sasa hivi:' : 'Welcome! Trending right now:';
         } else {
           reply = sw
@@ -154,8 +191,8 @@ class _MpishiScreenState extends ConsumerState<MpishiScreen> {
   Widget build(BuildContext context) {
     final sw = ref.watch(settingsProvider).sw;
     final chips = sw
-        ? const ['Nina 8,000 na nina haraka', 'Sili nyama', 'Kitu kikali cha usiku', 'Sahani ya mchana yenye bei nafuu']
-        : const ['I have 8,000 and I am in a hurry', 'No meat', 'Something spicy tonight', 'Cheap lunch dishes'];
+        ? const ['Nina 8,000 na nina haraka', 'Sili nyama', 'Kitu kikali cha usiku', 'Sahani ya mchana yenye bei nafuu', 'Kitu kitamu', 'Cha afya, nishibe']
+        : const ['I have 8,000 and I am in a hurry', 'No meat', 'Something spicy tonight', 'Cheap lunch dishes', 'Something sweet', 'Healthy and filling'];
     return Scaffold(
       body: Column(children: [
         // Orange header band (like the website)
@@ -164,7 +201,8 @@ class _MpishiScreenState extends ConsumerState<MpishiScreen> {
           color: AppColors.orange,
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
           child: Row(children: [
-            const Icon(Icons.soup_kitchen_rounded, color: AppColors.navy, size: 30),
+            ClipRRect(borderRadius: BorderRadius.circular(16),
+              child: Image.asset('assets/plates/chef-mascot.png', width: 58, height: 58, fit: BoxFit.cover)),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(sw ? 'Uliza mpishi' : 'Ask the chef',
@@ -239,6 +277,7 @@ class _MpishiScreenState extends ConsumerState<MpishiScreen> {
                : 'This chef answers using the BongoFoodie menu only.',
             style: const TextStyle(color: AppColors.quiet, fontSize: 12)),
         ),
+        const SizedBox(height: 92), // room for the floating pill dock
       ]),
     );
   }

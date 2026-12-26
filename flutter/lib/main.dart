@@ -26,23 +26,31 @@ Future<void> main() async {
     systemNavigationBarIconBrightness: Brightness.light,
     systemNavigationBarDividerColor: Colors.transparent,
   ));
-  await LocalStore.init();
   try {
-    await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform);
+    await LocalStore.init();
+  } catch (_) {/* Hive unavailable — screens still work with defaults */}
+  runApp(const ProviderScope(child: BongoFoodieApp()));
+  // Firebase boots in the BACKGROUND with hard timeouts — the app must
+  // never sit on a loading screen because of network/Firebase init.
+  _initFirebase();
+}
+
+Future<void> _initFirebase() async {
+  try {
+    final app = await Firebase.initializeApp(
+            options: DefaultFirebaseOptions.currentPlatform)
+        .timeout(const Duration(seconds: 8));
     // Default instance → the project's default Firestore database
     // (web calls it "default" — same database, shared orders/settings).
-    bindFirebase(FirebaseFirestore.instance, FirebaseAuth.instance);
+    bindFirebase(FirebaseFirestore.instanceFor(app: app), FirebaseAuth.instance);
     // Anonymous guest session so Firestore reads/writes work like web.
     if (FirebaseAuth.instance.currentUser == null) {
-      try {
-        await FirebaseAuth.instance.signInAnonymously();
-      } catch (_) {}
+      await FirebaseAuth.instance.signInAnonymously()
+          .timeout(const Duration(seconds: 5));
     }
   } catch (_) {
     firebaseReady = false; // offline/mock mode — everything still works
   }
-  runApp(const ProviderScope(child: BongoFoodieApp()));
 }
 
 class BongoFoodieApp extends ConsumerWidget {

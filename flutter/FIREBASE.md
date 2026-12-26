@@ -57,3 +57,30 @@ flutter run
 (`supabase.from('dishes').select()`) and map rows to `Dish.fromJson`. Cart/orders
 stay in Hive; `OrderRepository` can point at a Supabase `orders` table instead of
 Firestore. See `supabase/schema.sql` for the optional schema.
+
+## Google Login — one-time steps (5 minutes, in Firebase Console)
+
+The app code (GoogleSignIn + Firebase Auth) is ready. Android needs a
+registered app + a **stable signing key** so its SHA-1 never changes
+between GitHub builds:
+
+1. **Add the stable signing secret** (once): the release keystore
+   `flutter/signing/bongofoodie.p12` is committed (password-protected).
+   Add its password — shared with the project owner privately — as a
+   GitHub Actions secret named `BF_KEYSTORE_PASSWORD`
+   (repo → Settings → Secrets and variables → Actions → New repository secret).
+   From then on every CI build is signed with the SAME key:
+   you can install updates over the old APK, and the SHA-1 below stays valid.
+2. **Register the Android app**: Firebase Console → project `bongofoodie`
+   → Add app → Android. Package name: `com.bongofoodie.bongofoodie`.
+   SHA-1 fingerprint: `DF:84:10:23:59:BF:16:E1:A2:4A:F6:E7:F9:1B:90:6F:BD:ED:D0:16`
+3. **Download `google-services.json`** and put it at `flutter/google-services.json`,
+   then commit + push. CI (tool/native_setup.py) automatically copies it into
+   `android/app/`, applies the `com.google.gms.google-services` Gradle plugin,
+   and syncs the Android `appId` into `lib/firebase_options.dart`.
+4. **Enable providers**: Authentication → Sign-in method → enable
+   **Google** (Anonymous is already used for guest checkout, like web).
+5. Next merged build: "Ingia na Google" on the Akaunti tab works for real.
+
+Until step 2–3 are done, the button explains that Google sign-in is not
+configured yet and guest mode keeps working (orders, cart, tracking).
