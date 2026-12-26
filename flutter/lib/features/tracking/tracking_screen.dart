@@ -170,7 +170,7 @@ class TrackingScreen extends ConsumerWidget {
           Text(sub, style: const TextStyle(fontSize: 13, color: AppColors.navy40)),
         ]),
       )),
-    ).animate().fadeIn(duration: 400.ms);
+    ]).animate().fadeIn(duration: 400.ms);
   }
 
   Widget _actionBtn(IconData icon, String label, VoidCallback fn) => GestureDetector(

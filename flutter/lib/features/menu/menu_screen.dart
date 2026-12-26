@@ -23,7 +23,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
   String _filter = 'zote';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final settings = ref.watch(settingsProvider);
     final loaded = ref.watch(menuLoadedProvider);
