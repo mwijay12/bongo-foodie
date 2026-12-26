@@ -35,6 +35,8 @@ dependencies:
   # per Flutter release; importing package:intl still works (transitive).
   url_launcher: ^6.3.1
   google_fonts: ^6.2.1
+  # Maps — MapLibre native (free/open-source, no API key), OpenFreeMap Liberty style
+  maplibre_gl: '>=0.22.0 <1.0.0'
 
 dev_dependencies:
   flutter_test:

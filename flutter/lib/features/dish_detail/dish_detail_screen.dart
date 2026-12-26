@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -26,7 +28,15 @@ class _DishDetailScreenState extends ConsumerState<DishDetailScreen> {
   String _variation = '';
   final Set<String> _extras = {};
   bool _expanded = false;
+  bool _justAdded = false;
+  Timer? _addedTimer;
   final _btnKey = GlobalKey();
+
+  @override
+  void dispose() {
+    _addedTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -173,8 +183,11 @@ class _DishDetailScreenState extends ConsumerState<DishDetailScreen> {
                     borderRadius: BorderRadius.circular(AppRadius.pill)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     _stepBtn(Icons.remove, () => setState(() => _qty = (_qty - 1).clamp(1, 20))),
-                    SizedBox(width: 26, child: Text('$_qty', textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
+                    SizedBox(width: 26, child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
+                      child: Text('$_qty', key: ValueKey(_qty), textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)))),
                     _stepBtn(Icons.add, () => setState(() => _qty = (_qty + 1).clamp(1, 20))),
                   ]),
                 ),
@@ -189,11 +202,28 @@ class _DishDetailScreenState extends ConsumerState<DishDetailScreen> {
                       final box = _btnKey.currentContext?.findRenderObject() as RenderBox?;
                       final pos = box != null ? box.localToGlobal(Offset.zero) : const Offset(200, 700);
                       await flyToCart(context, pos + Offset(box?.size.width ?? 200, 20));
-                      if (context.mounted) showBongoToast(context, s.addedToast);
+                      if (context.mounted) {
+                        setState(() => _justAdded = true);
+                        _addedTimer?.cancel();
+                        _addedTimer = Timer(const Duration(milliseconds: 1500), () {
+                          if (mounted) setState(() => _justAdded = false);
+                        });
+                        showBongoToast(context, s.addedToast);
+                      }
                     },
-                    child: Text('${s.addToCart} · ${tsh(total)}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: _justAdded
+                          ? Row(key: const ValueKey('added'), mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center, children: [
+                              const Icon(Icons.check_rounded, color: Colors.white, size: 18),
+                              const SizedBox(width: 6),
+                              Text(settings.sw ? 'Imewekwa kikapuni!' : 'Added to cart!',
+                                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                            ])
+                          : Text('${s.addToCart} · ${tsh(total)}', key: const ValueKey('add'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900))),
                   ),
                 ),
               ]),

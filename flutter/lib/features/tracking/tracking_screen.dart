@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart' hide DayPeriod;
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -12,6 +10,7 @@ import '../../app/theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/swahili_time.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/dar_map.dart';
 import '../../data/models/models.dart';
 
 /// ORDER TRACKING — vertical stepper Mapokezi ✓ → Jiko 🔥 (ring progress,
@@ -68,17 +67,22 @@ class TrackingScreen extends ConsumerWidget {
                   Text('${area?.name ?? ''} · ${order.payLabel} · ${tsh(order.totals.total)}',
                     style: const TextStyle(color: Colors.white70, fontSize: 13)),
                 ]),
-              ),
+              ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.04, end: 0, duration: 450.ms),
               const SizedBox(height: 20),
-              // Map polyline (Njiani)
-              Container(
-                height: 150,
-                decoration: BoxDecoration(color: AppColors.white,
-                  borderRadius: BorderRadius.circular(AppRadius.card), boxShadow: [cardShadow()]),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                  child: CustomPaint(painter: _RoutePainter(progress: p?.road ?? 0))),
-              ),
+              // Live MapLibre route: kitchen (Kijitonyama) → your area,
+              // rider dot advances with the order stage.
+              if (area != null)
+                DarRouteMap(
+                  fromLat: kKitchenLat, fromLng: kKitchenLng,
+                  toLat: area.lat, toLng: area.lng,
+                  progress: switch (stageIdx) {
+                    0 => 0.0,
+                    1 => 0.06,
+                    3 => 1.0,
+                    _ => 0.12 + 0.83 * (p?.road ?? 0).clamp(0.0, 1.0),
+                  },
+                  height: 210,
+                ).animate().fadeIn(duration: 500.ms),
               const SizedBox(height: 20),
               // Vertical stepper
               _step(s.stageReceived, '✓', stageIdx >= 0, done: stageIdx > 0),
@@ -185,36 +189,4 @@ class TrackingScreen extends ConsumerWidget {
           ]),
         ),
       );
-}
-
-/// Simple route polyline with a moving rider dot (CustomPainter).
-class _RoutePainter extends CustomPainter {
-  final double progress;
-  _RoutePainter({required this.progress});
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(size.width * 0.08, size.height * 0.8)
-      ..cubicTo(size.width * 0.3, size.height * 0.2, size.width * 0.55, size.height * 0.85,
-          size.width * 0.92, size.height * 0.25);
-    canvas.drawPath(path, Paint()
-      ..color = AppColors.navy08..strokeWidth = 5..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round);
-    final metrics = path.computeMetrics().first;
-    final drawn = metrics.extractPath(0, metrics.length * progress.clamp(0, 1));
-    canvas.drawPath(drawn, Paint()
-      ..color = AppColors.orange..strokeWidth = 5..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round);
-    final pos = metrics.getTangentForOffset(metrics.length * progress.clamp(0, 1))?.position
-        ?? Offset(size.width * 0.08, size.height * 0.8);
-    canvas.drawCircle(Offset(size.width * 0.08, size.height * 0.8), 8,
-      Paint()..color = AppColors.navy);
-    canvas.drawCircle(pos, 10, Paint()..color = AppColors.orange);
-    canvas.drawCircle(pos, 4, Paint()..color = Colors.white);
-    canvas.drawCircle(Offset(size.width * 0.92, size.height * 0.25), 8,
-      Paint()..color = AppColors.green);
-  }
-
-  @override
-  bool shouldRepaint(covariant _RoutePainter old) => old.progress != progress;
 }

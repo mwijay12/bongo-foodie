@@ -133,6 +133,23 @@ def android() -> None:
                 print("  ✓ lint.checkReleaseBuilds = false (app/build.gradle)")
 
 
+def android_min_sdk() -> None:
+    """MapLibre's Android SDK needs API 24+ (Android 7)."""
+    app_dir = ROOT / "android" / "app"
+    gradle = app_dir / "build.gradle.kts"
+    if not gradle.exists():
+        gradle = app_dir / "build.gradle"
+    if not gradle.exists():
+        return
+    g = gradle.read_text()
+    g2 = re.sub(r"(minSdk(?:Version)?\s*[:=]?\s*)flutter\.minSdkVersion", r"\g<1>24", g)
+    g2 = re.sub(r"(minSdk(?:Version)?\s*[:=]\s*)21\b", r"\g<1>24", g2)
+    g2 = re.sub(r"(minSdk(?:Version)?\s+)21\b", r"\g<1>24", g2)
+    if g2 != g:
+        gradle.write_text(g2)
+        print("  ✓ minSdk = 24 (MapLibre)")
+
+
 def ios() -> None:
     appicon = ROOT / "ios" / "Runner" / "Assets.xcassets" / "AppIcon.appiconset"
     plist = ROOT / "ios" / "Runner" / "Info.plist"
@@ -256,6 +273,7 @@ def main() -> int:
         print(f"Icon source not found at {ICONS}", file=sys.stderr)
         return 1
     android()
+    android_min_sdk()
     android_signing()
     android_firebase()
     ios()
