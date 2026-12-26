@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
@@ -6,9 +8,9 @@ import '../../app/theme.dart';
 import '../../core/widgets/skyline.dart';
 import '../../data/repositories/repositories.dart';
 
-/// SPLASH — full navy, radial spotlight, floating plate + steam,
-/// letter-by-letter wordmark (two "o"s orange & green, bouncing),
-/// dhow crossing the skyline, auto-enter after 3s.
+/// SPLASH — animated Waves shader background (deep red-brown → terracotta
+/// → amber → cream flow, spotlight follows your finger), floating plate +
+/// steam, letter-by-letter wordmark, dhow skyline, auto-enter.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
   @override
@@ -16,9 +18,15 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _dhow;
   late final AnimationController _steam;
+  late final AnimationController _wavesTick;
+  final Stopwatch _clock = Stopwatch();
+  ui.FragmentShader? _waves;
+  Offset _pointer = Offset.zero;
+  double _presence = 0;
+  bool _dragging = false;
 
   @override
   void initState() {
@@ -27,15 +35,35 @@ class _SplashScreenState extends State<SplashScreen>
       ..repeat();
     _steam = AnimationController(vsync: this, duration: const Duration(seconds: 2))
       ..repeat();
+    _wavesTick = AnimationController(vsync: this, duration: const Duration(hours: 1))
+      ..repeat();
+    _clock.start();
+    _loadWaves();
     Future<void>.delayed(const Duration(milliseconds: 2500), () {
       if (mounted) context.go(LocalStore.onboarded ? '/home' : '/onboarding');
     });
+  }
+
+  Future<void> _loadWaves() async {
+    try {
+      final program = await ui.FragmentProgram.fromAsset('assets/shaders/waves.frag');
+      if (!mounted) return;
+      setState(() => _waves = program.fragmentShader());
+    } catch (_) {/* shader unavailable — navy gradient fallback stays */}
+  }
+
+  void _setPointer(Offset local, Size screen) {
+    _pointer = Offset(
+      (2 * local.dx / screen.width - 1).clamp(-1.0, 1.0),
+      (1 - 2 * local.dy / screen.height).clamp(-1.0, 1.0),
+    );
   }
 
   @override
   void dispose() {
     _dhow.dispose();
     _steam.dispose();
+    _wavesTick.dispose();
     super.dispose();
   }
 
@@ -43,7 +71,16 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.navy,
-      body: Stack(children: [
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onPanDown: (d) {
+          _dragging = true;
+          _setPointer(d.localPosition, MediaQuery.sizeOf(context));
+        },
+        onPanUpdate: (d) => _setPointer(d.localPosition, MediaQuery.sizeOf(context)),
+        onPanEnd: (_) => _dragging = false,
+        onPanCancel: () => _dragging = false,
+        child: Stack(children: [
         // Radial spotlight
         Container(
           decoration: const BoxDecoration(
@@ -51,6 +88,20 @@ class _SplashScreenState extends State<SplashScreen>
               center: Alignment(0, -0.25), radius: 0.85,
               colors: [Color(0xFF1B2F4A), AppColors.navy])),
         ),
+        // Animated "Waves" shader background (navy gradient stays as fallback)
+        if (_waves != null)
+          AnimatedBuilder(
+            animation: _wavesTick,
+            builder: (_, __) {
+              _presence += ((_dragging ? 1.0 : 0.0) - _presence) * 0.18;
+              return Positioned.fill(
+                child: CustomPaint(
+                  painter: _WavesPainter(
+                    _waves!, _clock.elapsedMilliseconds / 1000, _pointer, _presence),
+                ),
+              );
+            },
+          ),
         SafeArea(
           child: Column(children: [
             const Spacer(),
@@ -104,7 +155,8 @@ class _SplashScreenState extends State<SplashScreen>
               height: 110, controller: _dhow),
           ]),
         ),
-      ]),
+        ]),
+      ),
     );
   }
 
@@ -123,4 +175,37 @@ class _SplashScreenState extends State<SplashScreen>
         .slideY(begin: -0.6, end: 0, duration: 400.ms, curve: Curves.easeOutCubic)
         .fadeIn(duration: 200.ms);
   }
+}
+
+
+/// Paints the Waves fragment shader full-screen on the splash.
+class _WavesPainter extends CustomPainter {
+  final ui.FragmentShader shader;
+  final double seconds;
+  final Offset pointer;
+  final double presence;
+  const _WavesPainter(this.shader, this.seconds, this.pointer, this.presence);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Uniforms packed in declaration order:
+    // u_scene, u_shape, u_surface, u_finish, u_transform, u_space, u_cursor.
+    final v = <double>[
+      size.width, size.height, seconds * 0.57, 4,
+      1.26, 0.35, 0.28, 0,
+      1.82, 1.0, 0.0, 1.0,
+      0.0, 0.0, 0.0, 0.04,
+      1.0, 0.0, 0.0, 0.0,
+      0, 0, pointer.dx, pointer.dy,
+      presence, 4.0, 1.0, 0.19,
+    ];
+    for (var i = 0; i < v.length; i++) {
+      shader.setFloat(i, v[i]);
+    }
+    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
+  }
+
+  @override
+  bool shouldRepaint(covariant _WavesPainter old) =>
+      old.seconds != seconds || old.pointer != pointer || old.presence != presence;
 }
