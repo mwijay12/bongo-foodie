@@ -73,7 +73,7 @@ jobs:
         working-directory: flutter
         run: |
           set +e
-          flutter build apk --release 2>&1 | tee /tmp/apk.log
+          flutter build apk --release --split-per-abi 2>&1 | tee /tmp/apk.log
           code=${PIPESTATUS[0]}
           grep -E "Error:|error:" /tmp/apk.log | head -60 | while IFS= read -r line; do echo "::error::$line"; done
           exit $code
@@ -85,8 +85,8 @@ jobs:
       - name: Prepare downloadable APK
         working-directory: flutter
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk bongo-foodie.apk
-          ls -lh bongo-foodie.apk build/app/outputs/bundle/release/app-release.aab
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk bongo-foodie.apk
+          ls -lh bongo-foodie.apk build/app/outputs/flutter-apk/*.apk build/app/outputs/bundle/release/app-release.aab
 
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
@@ -94,6 +94,7 @@ jobs:
           name: bongo-foodie-android
           path: |
             flutter/bongo-foodie.apk
+            flutter/build/app/outputs/flutter-apk/*.apk
             flutter/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
