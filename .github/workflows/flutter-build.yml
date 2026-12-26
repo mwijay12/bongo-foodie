@@ -134,6 +134,15 @@ jobs:
         working-directory: flutter
         run: flutter pub get
 
+      - name: Analyze (surface Dart errors as annotations)
+        working-directory: flutter
+        run: |
+          set +e
+          flutter analyze --no-fatal-warnings --no-fatal-infos 2>&1 | tee /tmp/analyze.log
+          code=${PIPESTATUS[0]}
+          grep -E "error •|Error:" /tmp/analyze.log | head -60 | while IFS= read -r line; do echo "::error::$line"; done
+          exit $code
+
       - name: Build iOS (no codesign)
         working-directory: flutter
         run: flutter build ios --release --no-codesign
