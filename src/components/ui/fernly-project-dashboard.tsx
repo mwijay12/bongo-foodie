@@ -71,14 +71,14 @@ const ROLE_VIEWS: Record<Role, View[]> = {
 const ROLE_DEFAULT: Record<Role, View> = { admin: "overview", cook: "kitchen", driver: "dispatch", waiter: "kitchen" };
 const ROLE_ICON: Record<Role, LucideIcon> = { admin: ShieldCheck, cook: ChefHat, driver: Bike, waiter: UtensilsCrossed };
 
-const VIEW_META: Record<View, { title: Tag; nav: Tag; icon: LucideIcon }> = {
-  overview: { title: { sw: "Mkutano", en: "Overview" }, nav: { sw: "Mkutano wa jiko", en: "Overview" }, icon: LayoutDashboard },
-  orders: { title: { sw: "Oda", en: "Orders" }, nav: { sw: "Oda", en: "Orders" }, icon: ReceiptText },
-  kitchen: { title: { sw: "Jikoni", en: "Kitchen" }, nav: { sw: "Mstari wa jiko", en: "Kitchen line" }, icon: ChefHat },
-  dispatch: { title: { sw: "Njiani", en: "Dispatch" }, nav: { sw: "Njia za mjini", en: "City routes" }, icon: Bike },
-  menu: { title: { sw: "Menyu", en: "Menu" }, nav: { sw: "Menyu", en: "Menu" }, icon: UtensilsCrossed },
-  settings: { title: { sw: "Mipangilio", en: "Settings" }, nav: { sw: "Mipangilio", en: "Settings" }, icon: Settings },
-  areas: { title: { sw: "Mitaa", en: "Areas" }, nav: { sw: "Mitaa", en: "Delivery areas" }, icon: MapPin },
+const VIEW_META: Record<View, { title: Tag; nav: Tag; mobile: Tag; icon: LucideIcon }> = {
+  overview: { title: { sw: "Mkutano", en: "Overview" }, nav: { sw: "Mkutano wa jiko", en: "Overview" }, mobile: { sw: "Mkutano", en: "Home" }, icon: LayoutDashboard },
+  orders: { title: { sw: "Oda", en: "Orders" }, nav: { sw: "Oda", en: "Orders" }, mobile: { sw: "Oda", en: "Orders" }, icon: ReceiptText },
+  kitchen: { title: { sw: "Jikoni", en: "Kitchen" }, nav: { sw: "Mstari wa jiko", en: "Kitchen line" }, mobile: { sw: "Jiko", en: "Kitchen" }, icon: ChefHat },
+  dispatch: { title: { sw: "Njiani", en: "Dispatch" }, nav: { sw: "Njia za mjini", en: "City routes" }, mobile: { sw: "Njiani", en: "Routes" }, icon: Bike },
+  menu: { title: { sw: "Menyu", en: "Menu" }, nav: { sw: "Menyu", en: "Menu" }, mobile: { sw: "Menyu", en: "Menu" }, icon: UtensilsCrossed },
+  settings: { title: { sw: "Mipangilio", en: "Settings" }, nav: { sw: "Mipangilio", en: "Settings" }, mobile: { sw: "Mipangilio", en: "Settings" }, icon: Settings },
+  areas: { title: { sw: "Mitaa", en: "Areas" }, nav: { sw: "Mitaa", en: "Delivery areas" }, mobile: { sw: "Mitaa", en: "Areas" }, icon: MapPin },
 };
 
 const STAGE_COLOR: Record<Stage, string> = {
@@ -190,6 +190,13 @@ function alertsFrom(rows: OrderRow[]): AlertInfo[] {
   ).map((row) => ({
     row,
     key: `${row.order.id}:${row.order.sentAt ? "sent" : "unsent"}:${row.deadline.urgency}`,
+  }));
+}
+
+function upcomingFrom(rows: OrderRow[]): AlertInfo[] {
+  return sortRows(rows.filter(({ order, deadline }) => !!order.sentAt && deadline.active && deadline.urgency === "soon")).map((row) => ({
+    row,
+    key: `${row.order.id}:sent:soon`,
   }));
 }
 
@@ -405,6 +412,7 @@ interface StatItem {
 function Overview({
   rows,
   alerts,
+  upcoming,
   contacts,
   now,
   role,
@@ -414,6 +422,7 @@ function Overview({
 }: {
   rows: OrderRow[];
   alerts: AlertInfo[];
+  upcoming: AlertInfo[];
   contacts: Record<string, Contact>;
   now: number;
   role: Role;
@@ -443,21 +452,30 @@ function Overview({
   const liveRows = activeRows.filter((r) => r.deadline.progress.stage !== "saved");
   const inKitchen = liveRows.filter((r) => r.deadline.progress.stage === "scheduled" || r.deadline.progress.stage === "cooking").length;
   const onRoad = liveRows.filter((r) => r.deadline.progress.stage === "road" || r.deadline.progress.stage === "due").length;
+  const watchTotal = alerts.length + upcoming.length;
+  const watchRows: { alert: AlertInfo; kind: "urgent" | "soon" }[] = [
+    ...alerts.map((alert) => ({ alert, kind: "urgent" as const })),
+    ...upcoming.map((alert) => ({ alert, kind: "soon" as const })),
+  ];
 
   const greeting =
     dt.h < 12 ? (sw ? "Habari za asubuhi" : "Good morning") : dt.h < 17 ? (sw ? "Habari za mchana" : "Good afternoon") : sw ? "Habari za jioni" : "Good evening";
 
   const lead = alerts.length
     ? sw
-      ? `Oda ${liveRows.length} zinaendelea. ${alerts.length} ${alerts.length === 1 ? "inahitaji" : "zinahitaji"} uangalizi wa haraka.`
-      : `${liveRows.length} ${liveRows.length === 1 ? "order is" : "orders are"} in play. ${alerts.length} ${alerts.length === 1 ? "needs" : "need"} attention now.`
-    : liveRows.length
+      ? `Kuna oda ${activeRows.length} kwenye foleni. ${alerts.length} ${alerts.length === 1 ? "inahitaji" : "zinahitaji"} uangalizi wa haraka${upcoming.length ? `, na ${upcoming.length} ${upcoming.length === 1 ? "inakaribia" : "zinakaribia"} muda.` : "."}`
+      : `${activeRows.length} ${activeRows.length === 1 ? "order is" : "orders are"} in the queue. ${alerts.length} ${alerts.length === 1 ? "needs" : "need"} attention now${upcoming.length ? `, and ${upcoming.length} ${upcoming.length === 1 ? "is" : "are"} due within 15 minutes.` : "."}`
+    : upcoming.length
       ? sw
-        ? `Oda ${liveRows.length} zinaendelea, zote ziko kwenye muda.`
-        : `${liveRows.length} ${liveRows.length === 1 ? "order is" : "orders are"} in play and everything is on time.`
-      : sw
-        ? "Hakuna oda inayoendelea sasa. Oda mpya itaonekana hapa mara moja."
-        : "Nothing is in play right now. A new order will show up here straight away.";
+        ? `Kuna oda ${liveRows.length} kwenye foleni. ${upcoming.length} ${upcoming.length === 1 ? "inakaribia" : "zinakaribia"} muda wa kufika.`
+        : `${liveRows.length} ${liveRows.length === 1 ? "order is" : "orders are"} in play. ${upcoming.length} ${upcoming.length === 1 ? "is" : "are"} due within 15 minutes.`
+      : liveRows.length
+        ? sw
+          ? `Oda ${liveRows.length} zinaendelea, zote ziko kwenye muda.`
+          : `${liveRows.length} ${liveRows.length === 1 ? "order is" : "orders are"} in play and everything is on time.`
+        : sw
+          ? "Hakuna oda inayoendelea sasa. Oda mpya itaonekana hapa mara moja."
+          : "Nothing is in play right now. A new order will show up here straight away.";
 
   const stats: StatItem[] = [
     {
@@ -475,10 +493,14 @@ function Overview({
       icon: Wallet,
     },
     {
-      label: sw ? "Dharura" : "Needs attention",
-      value: String(alerts.length),
-      sub: alerts.length ? (sw ? "Zinahitaji uangalizi" : "Watch these now") : sw ? "Hakuna inayochelewa" : "Nothing late",
-      color: "#ff6e57",
+      label: sw ? "Uangalizi" : "Watchlist",
+      value: String(watchTotal),
+      sub: watchTotal
+        ? `${alerts.length} ${sw ? "dharura" : "urgent"}${upcoming.length ? ` · ${upcoming.length} ${sw ? "karibu" : "due soon"}` : ""}`
+        : sw
+          ? "Hakuna inayochelewa"
+          : "Nothing needs eyes",
+      color: alerts.length ? "#ff6e57" : "#5dd9e8",
       icon: Timer,
     },
     {
@@ -571,7 +593,7 @@ function Overview({
           <p className="bfa-hero-lead">{lead}</p>
           <div className="bfa-hero-actions">
             <button type="button" className="bfa-btn bfa-btn-lg" data-tone="ink" onClick={() => onNavigate("orders")}>
-              <ReceiptText size={18} aria-hidden="true" /> {alerts.length ? (sw ? "Angalia oda za dharura" : "Open urgent orders") : sw ? "Fungua daftari" : "Open order book"}
+              <ReceiptText size={18} aria-hidden="true" /> {alerts.length ? (sw ? "Angalia oda za dharura" : "Open urgent orders") : upcoming.length ? (sw ? "Angalia zinazokaribia" : "Open due-soon orders") : sw ? "Fungua daftari" : "Open order book"}
               <ChevronRight size={18} aria-hidden="true" />
             </button>
             <button type="button" className="bfa-btn bfa-btn-lg" data-tone="outline-ink" onClick={() => onNavigate("kitchen")}>
@@ -679,30 +701,42 @@ function Overview({
         <motion.section className="bfa-card" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.14, ease: EASE }}>
           <CardHead
             eyebrow={sw ? "Macho ya jiko" : "Kitchen watch"}
-            title={alerts.length ? (sw ? "Oda za dharura" : "Orders needing eyes") : sw ? "Mstari ni shwari" : "All quiet"}
-            meta={alerts.length ? `${alerts.length} ${sw ? "dharura" : "urgent"}` : undefined}
+            title={
+              watchTotal === 0
+                ? sw ? "Mstari ni shwari" : "All quiet"
+                : alerts.length && upcoming.length
+                  ? sw ? "Dharura na zinazokaribia" : "Urgent & approaching"
+                  : alerts.length
+                    ? sw ? "Oda za dharura" : "Orders needing eyes"
+                    : sw ? "Zinazokaribia muda" : "Approaching deadline"
+            }
+            meta={watchTotal ? `${watchTotal} ${sw ? "uangalizi" : "on watch"}` : undefined}
           />
-          {alerts.length === 0 ? (
+          {watchTotal === 0 ? (
             <EmptyLine icon={CircleCheck} title={sw ? "Hakuna inayochelewa" : "Nothing is late"} body={sw ? "Oda zote ziko kwenye muda. Ukiwa na shaka, fungua daftari." : "Every live order is on time. Open the order book any time to check."} />
           ) : (
             <div className="bfa-alert-list">
-              {alerts.slice(0, 4).map((a) => {
+              {watchRows.slice(0, 4).map(({ alert: a, kind }) => {
                 const { order: o, deadline } = a.row;
                 const place = area(o.areaId)?.name ?? (sw ? "Mtaa" : "Area");
                 return (
                   <button type="button" className="bfa-alert-row" key={a.key} data-urgency={deadline.urgency} onClick={() => onOpenOrders(o.id)}>
-                    <span className="bfa-alert-icon" aria-hidden="true"><AlertTriangle size={17} /></span>
+                    <span className="bfa-alert-icon" aria-hidden="true">
+                      {kind === "urgent" ? <AlertTriangle size={17} /> : <Timer size={17} />}
+                    </span>
                     <span className="bfa-alert-text">
                       <b>{o.id} · {place}</b>
-                      <small>{deadlineText(o, deadline, a.row.now, sw)}{o.sentAt ? ` · ${URGENCY_LABEL[deadline.urgency][lang]}` : ` · ${sw ? "Haijatumwa" : "Not sent"}`}</small>
+                      <small>
+                        {deadlineText(o, deadline, a.row.now, sw)} · {kind === "urgent" ? (o.sentAt ? URGENCY_LABEL[deadline.urgency][lang] : sw ? "Haijatumwa" : "Not sent") : sw ? "Inakaribia" : "Due soon"}
+                      </small>
                     </span>
                     <ChevronRight size={17} aria-hidden="true" />
                   </button>
                 );
               })}
-              {alerts.length > 4 && (
+              {watchTotal > 4 && (
                 <button type="button" className="bfa-card-link" onClick={() => onNavigate("orders")}>
-                  +{alerts.length - 4} {sw ? "zaidi kwenye daftari" : "more in the order book"} <ChevronRight size={15} aria-hidden="true" />
+                  +{watchTotal - 4} {sw ? "zaidi kwenye daftari" : "more in the order book"} <ChevronRight size={15} aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -823,16 +857,25 @@ function OrderActions({ order, deadline, role, currentMarker = "orders" }: { ord
     }
   };
 
-  if (stage === "saved" && canSend) {
-    return <button type="button" className="bfa-btn" onClick={() => send(order.id)}><Send size={16} aria-hidden="true" />{sw ? "Tuma jikoni" : "Send to kitchen"}</button>;
-  }
-  if (deliverable && canReceive) {
-    return <button type="button" className="bfa-btn" onClick={deliver} data-marker={currentMarker}><PackageCheck size={16} aria-hidden="true" />{sw ? "Nimefikisha" : "Delivered"}</button>;
-  }
-  if (cancellable && canSend) {
-    return <button type="button" className="bfa-btn" data-tone="danger" onClick={cancel}><X size={16} aria-hidden="true" />{sw ? "Ghairi" : "Cancel"}</button>;
-  }
-  return null;
+  return (
+    <>
+      {stage === "saved" && canSend && (
+        <button type="button" className="bfa-btn" onClick={() => send(order.id)}>
+          <Send size={16} aria-hidden="true" />{sw ? "Tuma jikoni" : "Send to kitchen"}
+        </button>
+      )}
+      {deliverable && canReceive && (
+        <button type="button" className="bfa-btn" onClick={deliver} data-marker={currentMarker}>
+          <PackageCheck size={16} aria-hidden="true" />{sw ? "Nimefikisha" : "Delivered"}
+        </button>
+      )}
+      {cancellable && canSend && (
+        <button type="button" className="bfa-btn" data-tone="danger" onClick={cancel}>
+          <X size={16} aria-hidden="true" />{sw ? "Ghairi" : "Cancel"}
+        </button>
+      )}
+    </>
+  );
 }
 
 function OrderCard({ row, role, contacts }: { row: OrderRow; role: Role; contacts: Record<string, Contact> }) {
@@ -934,7 +977,7 @@ function OrderCard({ row, role, contacts }: { row: OrderRow; role: Role; contact
   );
 }
 
-function OrdersView({ rows, alerts, role, contacts, focus }: { rows: OrderRow[]; alerts: AlertInfo[]; role: Role; contacts: Record<string, Contact>; focus: Focus | null }) {
+function OrdersView({ rows, alerts, upcoming, role, contacts, focus }: { rows: OrderRow[]; alerts: AlertInfo[]; upcoming: AlertInfo[]; role: Role; contacts: Record<string, Contact>; focus: Focus | null }) {
   const { t, lang } = useCopy();
   const sw = lang === "sw";
   const [q, setQ] = useState("");
@@ -980,16 +1023,25 @@ function OrdersView({ rows, alerts, role, contacts, focus }: { rows: OrderRow[];
     setQ("");
     setFilter("active");
   };
+  const lead =
+    role === "cook"
+      ? sw ? "Tuma oda zilizohifadhiwa, simamia ujumbe na uone kila sahani kabla ya kupika." : "Send saved orders, watch messages and check every plate before it hits the fire."
+      : role === "driver"
+        ? sw ? "Oda zilizo tayari kufikisha ziko mbele. Piga simu, fungua ramani na thibitisha zilizofika." : "Ready drop-offs come first. Call, open the map and confirm deliveries as they land."
+        : role === "waiter"
+          ? sw ? "Sukuma oda mstari kwa mstari: tuma, kamilisha au thibitisha oda zilizofikishwa." : "Move the line order by order: send, complete or confirm orders as they are delivered."
+          : sw ? "Tafuta, fuata muda, fungua ujumbe na upeleke oda hatua inayofuata." : "Search, watch the clock, open messages and move each order to its next step.";
 
   return (
     <div className="bfa-view">
       <ViewHead
         eyebrow={sw ? "Oda · moja kwa moja" : "Orders · live"}
         title={sw ? "Kila oda, kwa mpangilio." : "Every order, in order."}
-        body={sw ? "Tafuta, fuata muda, fungua ujumbe na upeleke oda hatua inayofuata." : "Search, watch the clock, open messages and move each order to its next step."}
+        body={lead}
       >
         <span><b className="dsp">{pad2(liveCount)}</b>{sw ? "hai" : "live"}</span>
         <span data-alert={alerts.length > 0}><b className="dsp">{pad2(alerts.length)}</b>{sw ? "dharura" : "urgent"}</span>
+        <span data-soon={upcoming.length > 0}><b className="dsp">{pad2(upcoming.length)}</b>{sw ? "karibu" : "due soon"}</span>
       </ViewHead>
 
       <div className="bfa-order-tools">
@@ -1121,7 +1173,7 @@ function KitchenTicket({ row, onOpenOrders }: { row: OrderRow; onOpenOrders: (id
   );
 }
 
-function KitchenBoard({ rows, role, onOpenOrders }: { rows: OrderRow[]; role: Role; onOpenOrders: (id: string) => void }) {
+function KitchenBoard({ rows, role, alerts, upcoming, onOpenOrders }: { rows: OrderRow[]; role: Role; alerts: AlertInfo[]; upcoming: AlertInfo[]; onOpenOrders: (id: string) => void }) {
   const { lang } = useCopy();
   const sw = lang === "sw";
   const [checked, setChecked] = useState<Set<string>>(() => new Set());
@@ -1131,6 +1183,7 @@ function KitchenBoard({ rows, role, onOpenOrders }: { rows: OrderRow[]; role: Ro
   );
   const toCook = sortRows(sentLive.filter((r) => r.deadline.progress.stage === "scheduled" || r.deadline.progress.stage === "cooking"));
   const away = sortRows(sentLive.filter((r) => r.deadline.progress.stage === "road" || r.deadline.progress.stage === "due"));
+  const watchTotal = alerts.length + upcoming.length;
 
   const prep = useMemo(() => {
     const map = new Map<string, PrepItem>();
@@ -1170,6 +1223,7 @@ function KitchenBoard({ rows, role, onOpenOrders }: { rows: OrderRow[]; role: Ro
       >
         <span><b className="dsp">{pad2(toCook.length)}</b>{sw ? "kupika" : "to cook"}</span>
         <span><b className="dsp">{pad2(away.length)}</b>{sw ? "njiani" : "on road"}</span>
+        <span data-alert={alerts.length > 0} data-soon={upcoming.length > 0}><b className="dsp">{pad2(watchTotal)}</b>{sw ? "uangalizi" : "watch"}</span>
       </ViewHead>
 
       <div className="bfa-kitchen-layout">
@@ -1251,7 +1305,31 @@ function KitchenBoard({ rows, role, onOpenOrders }: { rows: OrderRow[]; role: Ro
 /*  Dispatch                                                          */
 /* ------------------------------------------------------------------ */
 
-function RouteSketch({ areaId }: { areaId: string }) {
+function pointAlongRoute(pts: readonly (readonly [number, number])[], at: number): readonly [number, number] {
+  if (!pts.length) return [KITCHEN.x, KITCHEN.z];
+  const target = Math.max(0, Math.min(1, at));
+  const spans: { from: readonly [number, number]; to: readonly [number, number]; len: number }[] = [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i += 1) {
+    const from = pts[i - 1];
+    const to = pts[i];
+    const len = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    spans.push({ from, to, len });
+    total += len;
+  }
+  if (!total) return pts[0];
+  let left = total * target;
+  for (const span of spans) {
+    if (left <= span.len) {
+      const t = span.len ? left / span.len : 0;
+      return [span.from[0] + (span.to[0] - span.from[0]) * t, span.from[1] + (span.to[1] - span.from[1]) * t];
+    }
+    left -= span.len;
+  }
+  return pts[pts.length - 1];
+}
+
+function RouteSketch({ areaId, road, stage }: { areaId: string; road: number; stage: Stage }) {
   const { lang } = useCopy();
   const sw = lang === "sw";
   const a = area(areaId);
@@ -1287,6 +1365,7 @@ function RouteSketch({ areaId }: { areaId: string }) {
   const grid = geometry.side / 11;
   const dot = geometry.side * 0.018;
   const ring = geometry.side * 0.025;
+  const rider = pointAlongRoute(geometry.pts, road);
   return (
     <div className="bfa-route-sketch">
       <svg viewBox={geometry.viewBox} preserveAspectRatio="xMidYMid meet" role="img" aria-label={sw ? `Njia ya barabara kutoka jikoni hadi ${a.name}` : `Road route from the kitchen to ${a.name}`}>
@@ -1319,6 +1398,22 @@ function RouteSketch({ areaId }: { areaId: string }) {
         <circle cx={KITCHEN.x} cy={KITCHEN.z} r={ring} className="bfa-route-origin" />
         <circle cx={geometry.end[0]} cy={geometry.end[1]} r={ring * 1.8} className="bfa-route-halo" />
         <circle cx={geometry.end[0]} cy={geometry.end[1]} r={dot + ring * 0.25} className="bfa-route-dest" />
+        <g className="bfa-route-rider" data-stage={stage}>
+          <motion.circle
+            initial={false}
+            animate={{ cx: rider[0], cy: rider[1] }}
+            transition={{ duration: 0.8, ease: EASE }}
+            r={ring * 2.1}
+            className="bfa-route-rider-halo"
+          />
+          <motion.circle
+            initial={false}
+            animate={{ cx: rider[0], cy: rider[1] }}
+            transition={{ duration: 0.8, ease: EASE }}
+            r={dot + ring * 0.55}
+            className="bfa-route-rider-dot"
+          />
+        </g>
       </svg>
       <span className="bfa-route-tag bfa-route-tag-kitchen">{sw ? "Jiko" : "Kitchen"}</span>
       <span className="bfa-route-tag bfa-route-tag-home">{a.name}</span>
@@ -1368,7 +1463,17 @@ function DispatchPanel({ row, role, contacts }: { row: OrderRow; role: Role; con
         <DeadlineBadge row={row} />
       </header>
 
-      <RouteSketch areaId={o.areaId} />
+      <RouteSketch areaId={o.areaId} road={p.road} stage={p.stage} />
+      <div className="bfa-route-progress" data-stage={p.stage}>
+        <div className="bfa-route-progress-meta">
+          <span>{sw ? "Jiko" : "Kitchen"}</span>
+          <b>{Math.round(p.road * 100)}%</b>
+          <span>{a?.name ?? (sw ? "Mteja" : "Customer")}</span>
+        </div>
+        <div className="bfa-route-progress-track" aria-hidden="true">
+          <motion.span initial={false} animate={{ width: `${Math.round(p.road * 100)}%` }} transition={{ duration: 0.7, ease: EASE }} />
+        </div>
+      </div>
 
       <div className="bfa-route-body">
         <div className="bfa-route-status" data-urgency={deadline.urgency}>
@@ -1445,40 +1550,79 @@ function DispatchPanel({ row, role, contacts }: { row: OrderRow; role: Role; con
   );
 }
 
-function DispatchBoard({ rows, role, contacts }: { rows: OrderRow[]; role: Role; contacts: Record<string, Contact> }) {
+function DispatchBoard({ rows, role, contacts, alerts, upcoming }: { rows: OrderRow[]; role: Role; contacts: Record<string, Contact>; alerts: AlertInfo[]; upcoming: AlertInfo[] }) {
   const { lang } = useCopy();
   const sw = lang === "sw";
   const [selectedId, setSelectedId] = useState("");
+  const [scope, setScope] = useState<"all" | "road">("all");
 
   const deliveries = sortRows(
     rows.filter(
       ({ order, deadline }) => !!order.sentAt && deadline.active && ["scheduled", "cooking", "road", "due"].includes(deadline.progress.stage),
     ),
   );
-  const onRoad = deliveries.filter((r) => r.deadline.progress.stage === "road" || r.deadline.progress.stage === "due").length;
-  const selected = deliveries.find((r) => r.order.id === selectedId) ?? deliveries[0];
+  const roadRows = deliveries.filter((r) => r.deadline.progress.stage === "road" || r.deadline.progress.stage === "due");
+  const onRoad = roadRows.length;
+  const shown = scope === "road" ? roadRows : deliveries;
+  const selected = shown.find((r) => r.order.id === selectedId) ?? shown[0];
+  const watchTotal = alerts.length + upcoming.length;
 
   return (
     <div className="bfa-view">
       <ViewHead
         eyebrow={sw ? "Njiani · Dar es Salaam" : "Dispatch · Dar es Salaam"}
         title={sw ? "Nani anaenda wapi?" : "Who is going where?"}
-        body={sw ? "Chagua oda upande wa kushoto, uone njia ya barabara, piga simu kwa mteja na ufungue ramani." : "Pick an order on the left to see its road route, call the customer and open the map."}
+        body={
+          role === "driver"
+            ? sw ? "Oda za kufikisha ziko mbele. Fuata njia, piga simu kwa mteja na thibitisha kila kufikishwa." : "Delivery orders come first. Follow the route, call the customer and confirm each drop-off."
+            : sw ? "Chagua oda upande wa kushoto, uone njia ya barabara, piga simu kwa mteja na ufungue ramani." : "Pick an order on the left to see its road route, call the customer and open the map."
+        }
       >
         <span><b className="dsp">{pad2(deliveries.length)}</b>{sw ? "kufikisha" : "deliveries"}</span>
         <span><b className="dsp">{pad2(onRoad)}</b>{sw ? "njiani" : "on road"}</span>
+        <span data-alert={alerts.length > 0} data-soon={upcoming.length > 0}><b className="dsp">{pad2(watchTotal)}</b>{sw ? "uangalizi" : "watch"}</span>
       </ViewHead>
+
+      {deliveries.length > 0 && (
+        <div className="bfa-run-tools">
+          <div className="bfa-filters" role="group" aria-label={sw ? "Chuja safari" : "Filter runs"}>
+            <button type="button" aria-pressed={scope === "all"} onClick={() => setScope("all")}>
+              {sw ? "Zote" : "All"} <span>{deliveries.length}</span>
+            </button>
+            <button type="button" aria-pressed={scope === "road"} onClick={() => setScope("road")}>
+              {sw ? "Njiani sasa" : "On the road"} <span>{onRoad}</span>
+            </button>
+          </div>
+          <p className="bfa-run-hint">
+            <Timer size={14} aria-hidden="true" />
+            {alerts.length
+              ? sw ? `${alerts.length} zinahitaji kuangaliwa mara moja.` : `${alerts.length} ${alerts.length === 1 ? "needs" : "need"} attention right now.`
+              : upcoming.length
+                ? sw ? `${upcoming.length} zinakaribia muda wa kufika.` : `${upcoming.length} ${upcoming.length === 1 ? "is" : "are"} due within 15 minutes.`
+                : sw ? "Zote ziko kwenye muda." : "Everything is on track."}
+          </p>
+        </div>
+      )}
 
       {!selected ? (
         <div className="bfa-empty-card">
           <span className="bfa-empty-icon" aria-hidden="true"><Bike size={26} /></span>
-          <b className="dsp">{sw ? "Hakuna mtu wa kufikishia sasa." : "No drop-offs right now."}</b>
-          <p>{sw ? "Oda itakapotumwa na kuanza safari, itaonekana hapa pamoja na njia yake." : "When an order is sent and starts moving, it will appear here with its route."}</p>
+          <b className="dsp">{deliveries.length ? (sw ? "Hakuna oda njiani sasa." : "No runs on the road right now.") : sw ? "Hakuna mtu wa kufikishia sasa." : "No drop-offs right now."}</b>
+          <p>
+            {deliveries.length
+              ? sw ? "Oda zilizopangwa zinasubiri jikoni. Zote ziko kwenye orodha ya kufikisha." : "Scheduled orders are still in the kitchen. They are waiting in the full delivery list."
+              : sw ? "Oda itakapotumwa na kuanza safari, itaonekana hapa pamoja na njia yake." : "When an order is sent and starts moving, it will appear here with its route."}
+          </p>
+          {deliveries.length > 0 && (
+            <button type="button" className="bfa-btn" data-tone="ghost" onClick={() => setScope("all")}>
+              {sw ? "Ona kufikisha zote" : "Show all deliveries"}
+            </button>
+          )}
         </div>
       ) : (
         <div className="bfa-dispatch-layout">
           <div className="bfa-run-list" role="group" aria-label={sw ? "Oda za kufikisha" : "Deliveries"}>
-            {deliveries.map((row) => {
+            {shown.map((row) => {
               const { order: o, deadline } = row;
               const a = area(o.areaId);
               const count = countItems(o);
@@ -1569,6 +1713,9 @@ function Desk({ role }: { role: Role }) {
 
   const rows = useMemo<OrderRow[]>(() => orders.map((order) => ({ order, deadline: urgencyOf(order, now), now })), [orders, now]);
   const alerts = useMemo(() => alertsFrom(rows), [rows]);
+  const upcoming = useMemo(() => upcomingFrom(rows), [rows]);
+  const attention = useMemo(() => [...alerts, ...upcoming], [alerts, upcoming]);
+  const attentionCount = attention.length;
   const activeCount = rows.filter((r) => r.deadline.active).length;
 
   const views = ROLE_VIEWS[role];
@@ -1587,12 +1734,12 @@ function Desk({ role }: { role: Role }) {
   }, [view]);
 
   useEffect(() => {
-    const prefix = alerts.length ? `(${alerts.length}) ` : "";
+    const prefix = attentionCount ? `(${attentionCount}) ` : "";
     document.title = `${prefix}${meta.title[lang]} · ${ROLE_LABEL[role][lang]} | BongoFoodie Jiko`;
     return () => {
       document.title = "BongoFoodie Jiko | Kitchen desk";
     };
-  }, [alerts.length, lang, meta, role]);
+  }, [attentionCount, lang, meta, role]);
 
   const supported = typeof window !== "undefined" && "Notification" in window;
   const [permission, setPermission] = useState<NotifyState>(() => (supported ? Notification.permission : "unsupported"));
@@ -1602,17 +1749,20 @@ function Desk({ role }: { role: Role }) {
 
   useEffect(() => {
     if (!supported || permission !== "granted" || muted) return;
-    const currentKeys = new Set(alerts.map((a) => a.key));
+    const currentKeys = new Set(attention.map((a) => a.key));
     if (!primed.current) {
       notified.current = currentKeys;
       primed.current = true;
       return;
     }
-    for (const alert of alerts) {
+    for (const alert of attention) {
       if (notified.current.has(alert.key)) continue;
       notified.current.add(alert.key);
       const { order: o, deadline } = alert.row;
-      const title = sw ? `Oda ${o.id}: ${URGENCY_LABEL[deadline.urgency].sw}` : `Order ${o.id}: ${URGENCY_LABEL[deadline.urgency].en}`;
+      const soon = deadline.urgency === "soon";
+      const title = sw
+        ? `Oda ${o.id}: ${soon ? "inakaribia muda" : URGENCY_LABEL[deadline.urgency].sw}`
+        : `Order ${o.id}: ${soon ? "due soon" : URGENCY_LABEL[deadline.urgency].en}`;
       const place = [o.name, area(o.areaId)?.name].filter(Boolean).join(" · ");
       const body = `${place ? `${place} · ` : ""}${deadlineText(o, deadline, alert.row.now, sw)}`;
       try {
@@ -1621,7 +1771,7 @@ function Desk({ role }: { role: Role }) {
         /* the in-page alert strip still works */
       }
     }
-  }, [alerts, permission, muted, supported, sw]);
+  }, [attention, permission, muted, supported, sw]);
 
   const askNotify = async () => {
     if (!supported) return;
@@ -1645,7 +1795,7 @@ function Desk({ role }: { role: Role }) {
         ? sw ? "Arifa zimezuiwa kwenye browser" : "Notifications are blocked in the browser"
         : permission === "granted"
           ? bellOn ? (sw ? "Zima arifa za kivinjari" : "Mute browser alerts") : sw ? "Washa arifa za kivinjari" : "Unmute browser alerts"
-          : sw ? "Washa arifa za oda za dharura" : "Enable alerts for urgent orders";
+          : sw ? "Washa arifa za oda za dharura na zinazokaribia" : "Enable alerts for urgent and due-soon orders";
 
   const navigate = (next: View) => {
     if (views.includes(next)) setView(next);
@@ -1687,7 +1837,7 @@ function Desk({ role }: { role: Role }) {
                   <Icon size={19} aria-hidden="true" />
                   <span>{vm.nav[lang]}</span>
                   {v === "orders" && activeCount > 0 && <em>{activeCount}</em>}
-                  {v === "kitchen" && alerts.length > 0 && <em>{alerts.length}</em>}
+                  {v === "kitchen" && attentionCount > 0 && <em data-urgent={alerts.length > 0}>{attentionCount}</em>}
                 </button>
               );
             })}
@@ -1744,7 +1894,7 @@ function Desk({ role }: { role: Role }) {
                   ) : (
                     <Bell size={19} aria-hidden="true" />
                   )}
-                  {alerts.length > 0 && !bellOn && <i className="bfa-bell-dot" aria-hidden="true" />}
+                  {attentionCount > 0 && !bellOn && <i className="bfa-bell-dot" data-kind={alerts.length ? "urgent" : "soon"} aria-hidden="true" />}
                 </button>
                 <button type="button" className="bfa-iconbtn bfa-lang" onClick={() => patchMe({ lang: sw ? "en" : "sw" })} aria-label={sw ? "Read in English" : "Soma kwa Kiswahili"} title={sw ? "Read in English" : "Soma kwa Kiswahili"}>
                   {sw ? "EN" : "SW"}
@@ -1753,20 +1903,40 @@ function Desk({ role }: { role: Role }) {
             </div>
           </header>
 
-          {alerts.length > 0 && (
-            <div className="bfa-strip" role="region" aria-label={sw ? "Oda za dharura" : "Urgent orders"}>
+          {attentionCount > 0 && (
+            <div className="bfa-strip" role="region" aria-label={sw ? "Oda zinazohitaji uangalizi" : "Orders needing attention"}>
               <div className="bfa-strip-inner">
-                <span className="bfa-strip-label"><AlertTriangle size={15} aria-hidden="true" />{sw ? "Dharura" : "Urgent"} · {alerts.length}</span>
-                {alerts.slice(0, 3).map((a) => (
-                  <button type="button" key={a.key} className="bfa-strip-btn" onClick={() => openOrders(a.row.order.id)}>
-                    <b>{a.row.order.id}</b>
-                    <span>{deadlineText(a.row.order, a.row.deadline, a.row.now, sw)}</span>
-                  </button>
-                ))}
-                {alerts.length > 3 && (
-                  <button type="button" className="bfa-strip-more" onClick={() => navigate("orders")}>
-                    +{alerts.length - 3} <ChevronRight size={14} aria-hidden="true" />
-                  </button>
+                {alerts.length > 0 && (
+                  <>
+                    <span className="bfa-strip-label" data-kind="urgent"><AlertTriangle size={15} aria-hidden="true" />{sw ? "Dharura" : "Urgent"} · {alerts.length}</span>
+                    {alerts.slice(0, 3).map((a) => (
+                      <button type="button" key={a.key} className="bfa-strip-btn" data-kind="urgent" onClick={() => openOrders(a.row.order.id)}>
+                        <b>{a.row.order.id}</b>
+                        <span>{deadlineText(a.row.order, a.row.deadline, a.row.now, sw)}</span>
+                      </button>
+                    ))}
+                    {alerts.length > 3 && (
+                      <button type="button" className="bfa-strip-more" onClick={() => navigate("orders")}>
+                        +{alerts.length - 3} <ChevronRight size={14} aria-hidden="true" />
+                      </button>
+                    )}
+                  </>
+                )}
+                {upcoming.length > 0 && (
+                  <>
+                    <span className="bfa-strip-label" data-kind="soon" data-after={alerts.length > 0}><Timer size={15} aria-hidden="true" />{sw ? "Karibu" : "Due soon"} · {upcoming.length}</span>
+                    {upcoming.slice(0, 2).map((a) => (
+                      <button type="button" key={a.key} className="bfa-strip-btn" data-kind="soon" onClick={() => openOrders(a.row.order.id)}>
+                        <b>{a.row.order.id}</b>
+                        <span>{deadlineText(a.row.order, a.row.deadline, a.row.now, sw)}</span>
+                      </button>
+                    ))}
+                    {upcoming.length > 2 && (
+                      <button type="button" className="bfa-strip-more" onClick={() => navigate("orders")}>
+                        +{upcoming.length - 2} <ChevronRight size={14} aria-hidden="true" />
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -1776,11 +1946,11 @@ function Desk({ role }: { role: Role }) {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.24, ease: EASE }}>
                 {view === "overview" && role === "admin" && (
-                  <Overview rows={rows} alerts={alerts} contacts={contacts} now={now} role={role} menuRev={menuRev} onNavigate={navigate} onOpenOrders={openOrders} />
+                  <Overview rows={rows} alerts={alerts} upcoming={upcoming} contacts={contacts} now={now} role={role} menuRev={menuRev} onNavigate={navigate} onOpenOrders={openOrders} />
                 )}
-                {view === "orders" && <OrdersView rows={rows} alerts={alerts} role={role} contacts={contacts} focus={focus} />}
-                {view === "kitchen" && <KitchenBoard rows={rows} role={role} onOpenOrders={openOrders} />}
-                {view === "dispatch" && <DispatchBoard rows={rows} role={role} contacts={contacts} />}
+                {view === "orders" && <OrdersView rows={rows} alerts={alerts} upcoming={upcoming} role={role} contacts={contacts} focus={focus} />}
+                {view === "kitchen" && <KitchenBoard rows={rows} role={role} alerts={alerts} upcoming={upcoming} onOpenOrders={openOrders} />}
+                {view === "dispatch" && <DispatchBoard rows={rows} role={role} contacts={contacts} alerts={alerts} upcoming={upcoming} />}
                 {(view === "menu" || view === "settings" || view === "areas") && <ManagementView view={view} />}
               </motion.div>
             </AnimatePresence>
@@ -1794,9 +1964,9 @@ function Desk({ role }: { role: Role }) {
             return (
               <button key={v} type="button" aria-current={view === v ? "page" : undefined} onClick={() => navigate(v)}>
                 <Icon size={19} aria-hidden="true" />
-                <span>{vm.nav[lang]}</span>
+                <span>{vm.mobile[lang]}</span>
                 {v === "orders" && activeCount > 0 && <em>{activeCount}</em>}
-                {v === "kitchen" && alerts.length > 0 && <em>{alerts.length}</em>}
+                {v === "kitchen" && attentionCount > 0 && <em data-urgent={alerts.length > 0}>{attentionCount}</em>}
               </button>
             );
           })}
