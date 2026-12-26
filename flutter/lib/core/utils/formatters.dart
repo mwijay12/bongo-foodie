@@ -9,10 +9,10 @@ String tsh(num n) => 'TSh ${_tzs.format(n.round())}';
 String tshShort(num n) =>
     n >= 1000 ? 'TSh ${(n / 1000).toStringAsFixed(n % 1000 == 0 ? 0 : 1)}k' : tsh(n);
 
-String ratingText(double r, int reviews) => '⭐${r.toStringAsFixed(1)} ($reviews+)';
+String ratingText(double r, int reviews) => '★ ${r.toStringAsFixed(1)} ($reviews+)';
 
 String prepText(int minutes, {bool sw = true}) =>
-    sw ? '⏱ $minutes dak' : '⏱ $minutes min';
+    sw ? '$minutes dak' : '$minutes min';
 
 /// Tanzania phone → +2557XXXXXXXX (same rule as web normalizePhone).
 String? normalizePhone(String input) {

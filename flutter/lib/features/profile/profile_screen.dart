@@ -41,7 +41,7 @@ class ProfileScreen extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                 decoration: BoxDecoration(color: AppColors.yellow, borderRadius: BorderRadius.circular(20)),
-                child: Text('${s.points} ${settings.points} 🏅',
+                child: Text('${s.points} ${settings.points}',
                   style: const TextStyle(color: AppColors.navy, fontWeight: FontWeight.w900, fontSize: 13)),
               ),
               const SizedBox(height: 10),
@@ -50,7 +50,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
           _tile(Icons.location_on_rounded, s.myAddresses, () => context.push('/checkout')),
-          _tile(Icons.favorite_rounded, s.favorites, () => context.go('/favorites')),
+          _tile(Icons.favorite_rounded, s.favorites, () => context.push('/favorites')),
           _tile(Icons.receipt_long_rounded, s.myOrders, () => context.push('/orders')),
           _tile(Icons.payments_rounded, s.payments, () => context.push('/checkout')),
           // Language SW/EN switch

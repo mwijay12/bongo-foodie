@@ -42,7 +42,7 @@ class ChefsScreen extends ConsumerWidget {
                 Text(c.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                 Text(c.specialty, style: const TextStyle(fontSize: 12, color: AppColors.navy40)),
                 const SizedBox(height: 4),
-                Text('⭐${c.rating.toStringAsFixed(1)} · ${c.dishesCount} ${ref.watch(stringsProvider).sw ? 'sahani' : 'dishes'}',
+                Text('★ ${c.rating.toStringAsFixed(1)} · ${c.dishesCount} ${ref.watch(stringsProvider).sw ? 'sahani' : 'dishes'}',
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 const Spacer(),
                 SizedBox(

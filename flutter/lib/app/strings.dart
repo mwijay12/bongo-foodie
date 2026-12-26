@@ -9,7 +9,7 @@ class S {
   String get cart => sw ? 'Kikapu' : 'Cart';
   String get favorites => sw ? 'Vipendwa' : 'Favorites';
   String get account => sw ? 'Akaunti' : 'Account';
-  String get greeting => sw ? 'Habari, Karibu 👋' : 'Hello, Welcome 👋';
+  String get greeting => sw ? 'Habari, Karibu' : 'Hello, Welcome';
   String get searchHint => sw ? 'Tafuta pilau, mishkaki, urojo…' : 'Search pilau, mishkaki, urojo…';
   String get addToCart => sw ? 'Weka Kikapuni' : 'Add to Cart';
   String get viewDish => sw ? 'Tazama sahani' : 'View dish';
@@ -26,9 +26,9 @@ class S {
       : 'Earn points with every order, unlock rewards';
   String get join => sw ? 'Jiunge' : 'Join';
   String get emptyCart => sw
-      ? 'Kikapu chako ni kitupu — kama sahani baada ya chakula kitamu. 🍽️'
-      : 'Your cart is empty — like a plate after a tasty meal. 🍽️';
-  String get addedToast => sw ? 'Imeongezwa kikapuni 🛒' : 'Added to cart 🛒';
+      ? 'Kikapu chako ni kitupu — kama sahani baada ya chakula kitamu.'
+      : 'Your cart is empty — like a plate after a tasty meal.';
+  String get addedToast => sw ? 'Imeongezwa kikapuni' : 'Added to cart';
   String get subtotal => sw ? 'Jumla ndogo' : 'Subtotal';
   String get delivery => sw ? 'Usafiri' : 'Delivery';
   String get discount => sw ? 'Punguzo' : 'Discount';
@@ -58,7 +58,7 @@ class S {
   String get all => sw ? 'Zote' : 'All';
   String get new_ => sw ? 'Mpya' : 'New';
   String get placeOrder => sw ? 'Weka Oda' : 'Place Order';
-  String get orderReceived => sw ? 'Imepokelewa! 🎉' : 'Received! 🎉';
+  String get orderReceived => sw ? 'Imepokelewa!' : 'Received!';
   String get follow => sw ? 'Fuatilia' : 'Follow';
   String get following => sw ? 'Unafuata' : 'Following';
   String get call => sw ? 'Piga' : 'Call';

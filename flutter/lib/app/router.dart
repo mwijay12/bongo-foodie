@@ -11,6 +11,7 @@ import '../features/favorites/favorites_screen.dart';
 import '../features/help/help_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/menu/menu_screen.dart';
+import '../features/mpishi/mpishi_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/orders/orders_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -45,15 +46,16 @@ final router = GoRouter(
       routes: [
         GoRoute(path: '/home', pageBuilder: (_, s) => _fade(s, const HomeScreen())),
         GoRoute(path: '/menu', pageBuilder: (_, s) => _fade(s, const MenuScreen())),
-        GoRoute(path: '/favorites', pageBuilder: (_, s) => _fade(s, const FavoritesScreen())),
+        GoRoute(path: '/mpishi', pageBuilder: (_, s) => _fade(s, const MpishiScreen())),
+        GoRoute(path: '/orders', pageBuilder: (_, s) => _fade(s, const OrdersScreen())),
+        GoRoute(path: '/cart', pageBuilder: (_, s) => _fade(s, const CartScreen())),
         GoRoute(path: '/profile', pageBuilder: (_, s) => _fade(s, const ProfileScreen())),
       ],
     ),
     GoRoute(path: '/dish/:id', pageBuilder: (_, s) =>
         _slideUp(s, DishDetailScreen(dishId: s.pathParameters['id']!))),
-    GoRoute(path: '/cart', pageBuilder: (_, s) => _slideUp(s, const CartScreen())),
+    GoRoute(path: '/favorites', pageBuilder: (_, s) => _slideUp(s, const FavoritesScreen())),
     GoRoute(path: '/checkout', pageBuilder: (_, s) => _slideUp(s, const CheckoutScreen())),
-    GoRoute(path: '/orders', pageBuilder: (_, s) => _slideUp(s, const OrdersScreen())),
     GoRoute(path: '/tracking/:id', pageBuilder: (_, s) =>
         _slideUp(s, TrackingScreen(orderId: s.pathParameters['id']!))),
     GoRoute(path: '/chefs', pageBuilder: (_, s) => _slideUp(s, const ChefsScreen())),

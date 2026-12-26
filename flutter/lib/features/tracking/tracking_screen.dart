@@ -83,10 +83,10 @@ class TrackingScreen extends ConsumerWidget {
               // Vertical stepper
               _step(s.stageReceived, '✓', stageIdx >= 0, done: stageIdx > 0),
               _step(s.stageCooking,
-                  '🔥 ${firstChef?.name ?? 'Mpishi'} ${s.cookingNow}',
+                  '${firstChef?.name ?? 'Mpishi'} ${s.cookingNow}',
                   stageIdx >= 1, done: stageIdx > 1, ring: stageIdx == 1 ? (p?.road ?? 0) : null),
-              _step(s.stageRoad, '🛵 ${area?.name ?? ''}', stageIdx >= 2, done: stageIdx > 2),
-              _step(s.stageDelivered, '🎉', stageIdx >= 3, done: stageIdx >= 3),
+              _step(s.stageRoad, '${area?.name ?? ''}', stageIdx >= 2, done: stageIdx > 2),
+              _step(s.stageDelivered, '', stageIdx >= 3, done: stageIdx >= 3),
               const SizedBox(height: 20),
               // Rider card
               Container(
@@ -95,11 +95,11 @@ class TrackingScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(AppRadius.card), boxShadow: [cardShadow()]),
                 child: Row(children: [
                   const CircleAvatar(radius: 26, backgroundColor: AppColors.cream,
-                    child: Text('🛵', style: TextStyle(fontSize: 24))),
+                    child: const Icon(Icons.two_wheeler_rounded, color: AppColors.navy, size: 26)),
                   const SizedBox(width: 12),
                   const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('Dereva wa Bongo', style: TextStyle(fontWeight: FontWeight.w800)),
-                    Text('⭐ 4.9 · Bajaji', style: TextStyle(fontSize: 12, color: AppColors.navy40)),
+                    Text('★ 4.9 · Bajaji', style: TextStyle(fontSize: 12, color: AppColors.navy40)),
                   ])),
                   _actionBtn(Icons.call_rounded, s.call, () async {
                     await launchUrl(Uri.parse('tel:+255790942616'));
