@@ -155,7 +155,7 @@ class _CartRow extends ConsumerWidget {
           content: Text(settings.sw ? 'Imeondolewa kikapuni' : 'Removed from cart'),
           action: SnackBarAction(
             label: settings.sw ? 'Rudia' : 'Undo',
-            textColor: AppColors.mango,
+            textColor: AppColors.yellow,
             onPressed: () => ref.read(cartProvider.notifier).add(item)),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),

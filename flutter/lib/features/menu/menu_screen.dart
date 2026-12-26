@@ -132,7 +132,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
 class _DishGridCard extends ConsumerWidget {
   final Dish dish;
   final int index;
-  const _DishGridCard({required this.dish, required this.index});
+  const _DishGridCard({super.key, required this.dish, required this.index});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
