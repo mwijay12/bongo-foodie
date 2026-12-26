@@ -188,16 +188,20 @@ class _WavesPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Uniforms are set in declaration order (u_scene, u_shape, u_surface,
-    // u_finish, u_transform, u_space, u_cursor).
-    shader
-      ..setVec4(size.width, size.height, seconds * 0.57, 4)
-      ..setVec4(1.26, 0.35, 0.28, 0)
-      ..setVec4(1.82, 1.0, 0.0, 1.0)
-      ..setVec4(0.0, 0.0, 0.0, 0.04)
-      ..setVec4(1.0, 0.0, 0.0, 0.0)
-      ..setVec4(0, 0, pointer.dx, pointer.dy)
-      ..setVec4(presence, 4.0, 1.0, 0.19);
+    // Uniforms packed in declaration order:
+    // u_scene, u_shape, u_surface, u_finish, u_transform, u_space, u_cursor.
+    final v = <double>[
+      size.width, size.height, seconds * 0.57, 4,
+      1.26, 0.35, 0.28, 0,
+      1.82, 1.0, 0.0, 1.0,
+      0.0, 0.0, 0.0, 0.04,
+      1.0, 0.0, 0.0, 0.0,
+      0, 0, pointer.dx, pointer.dy,
+      presence, 4.0, 1.0, 0.19,
+    ];
+    for (var i = 0; i < v.length; i++) {
+      shader.setFloat(i, v[i]);
+    }
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 
