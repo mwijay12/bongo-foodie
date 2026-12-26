@@ -188,6 +188,19 @@ export async function fetchOrder(id: string): Promise<Order | null> {
   return c ? { ...o, name: c.name || o.name, phone: c.phone || o.phone, landmark: c.landmark || o.landmark } : o;
 }
 
+/** Re-reads one order's book state so a retry never duplicates or rewrites a stamp. */
+export async function readOrderState(id: string): Promise<{ exists: boolean; sentAt: number | null; cancelledAt: number | null }> {
+  if (!/^[A-Za-z0-9_-]{1,60}$/.test(id)) return { exists: false, sentAt: null, cancelledAt: null };
+  const snap = await getDoc(doc(db, "orders", id));
+  if (!snap.exists()) return { exists: false, sentAt: null, cancelledAt: null };
+  const raw = snap.data();
+  const stamp = (k: Stamp) => {
+    const v = isObj(raw) ? raw[k] : undefined;
+    return typeof v === "number" && v > 0 ? v : null;
+  };
+  return { exists: true, sentAt: stamp("sentAt"), cancelledAt: stamp("cancelledAt") };
+}
+
 export async function fetchContact(id: string): Promise<Contact | null> {
   const snap = await getDoc(doc(db, "orderContacts", id));
   return snap.exists() ? contactFrom(snap.data()) : null;

@@ -178,7 +178,7 @@ function Footer() {
       <div className="foot-end">
         <Wordmark />
         <small>{t.foot.map}</small>
-        <A to="/admin">{lang === "sw" ? "Jiko" : "Kitchen"}</A>
+        <a href="/admin">{lang === "sw" ? "Jiko" : "Kitchen"}</a>
         <a href="https://github.com/mwijay12/bongofoodie" target="_blank" rel="noopener noreferrer">{t.foot.code}</a>
       </div>
     </footer>

@@ -100,7 +100,7 @@ The map follows the time of day: lit windows and street lights at night, a reada
 ## Truth rules
 
 - Prices, minutes, nutrition and allergens follow the BongoFoodie repo. The delivery fee follows `settings.delivery_fee` in `supabase/schema.sql`.
-- The till numbers in the repo are samples, so none are shown. The kitchen sends the real one on WhatsApp.
+- The till numbers in the repo are samples, so none are shown. The kitchen sends the real one in the order message.
 - Tracking is arithmetic from the moment the order was sent, and the page calls it an estimate.
 - Nine plate photographs are AI-generated stand-ins (all except samaki and nyama choma, which come from the repo). Originals are in `art/`. Replace them with photos of the real dishes, shot from above, by overwriting `src/assets/plates/*.webp`.
 

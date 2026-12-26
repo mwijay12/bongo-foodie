@@ -41,7 +41,7 @@ const sw = {
   },
   steps: {
     title: "Hatua tatu, basi",
-    list: [["Chagua sahani", "Ongeza kachumbari, ugali au pilipili. Bei inabadilika papo hapo."], ["Sema unakaa wapi", "Unaona umbali, nauli na muda kabla hujalipa."], ["Tuma kwa jiko", "Oda yako inaingia jikoni mara moja, na unaweza kuituma pia kwa WhatsApp. Lipa taslimu ikifika, au kwa Lipa Namba."]],
+    list: [["Chagua sahani", "Ongeza kachumbari, ugali au pilipili. Bei inabadilika papo hapo."], ["Sema unakaa wapi", "Unaona umbali, nauli na muda kabla hujalipa."], ["Weka oda", "Oda yako inaingia jikoni mara moja. Lipa taslimu ikifika, au kwa Lipa Namba."]],
   },
   bongo: {
     title: "Bongo ni Dar", body: "Bongo ni jina la utani la Dar es Salaam, kutoka neno ubongo. Hapa mjini unatumia akili kila siku. Akili nayo inahitaji chakula.", link: "Soma kuhusu jiko letu",
@@ -63,8 +63,8 @@ const sw = {
     landmark: "Mahali penyewe", landmarkHint: "Jina la mtaa, nyumba, au alama iliyo karibu", name: "Jina lako", phone: "Namba ya simu", phoneHint: "07XX XXX XXX",
     now: "Mapema iwezekanavyo", nowSub: (n: number) => `Kama dakika ${n} kutoka jiko likithibitisha`, later: "Panga muda", laterSub: "Leo au kesho, ndani ya saa za jiko", slot: "Muda wa kufika", today: "Leo", tomorrow: "Kesho",
     shut: "Jiko limefungwa sasa, kwa hiyo chagua muda wa kufikishiwa.",
-    cash: "Taslimu", cashSub: "Unalipa chakula kikifika", lipa: "Lipa Namba", lipaSub: "Jiko linakutumia namba kwenye WhatsApp",
-    place: (s: string) => `Weka oda, ${s}`, after: "Oda yako inaingia jikoni mara moja. Kisha unaweza kuituma pia kwa WhatsApp.",
+    cash: "Taslimu", cashSub: "Unalipa chakula kikifika", lipa: "Lipa Namba", lipaSub: "Jiko linakutumia namba kwenye ujumbe wa oda",
+    place: (s: string) => `Weka oda, ${s}`, after: "Oda yako inaingia jikoni mara moja. Tuma ujumbe kwenye ukurasa wa oda ukipenda maelezo ya malipo.",
     errors: { area: "Chagua mtaa wako.", landmark: "Andika mahali kwa herufi 6 au zaidi, ili dereva akupate.", name: "Andika jina lako.", phone: "Andika namba ya Tanzania, mfano 0712 345 678.", slot: "Chagua muda." },
     fix: (n: number) => (n === 1 ? "Kuna sehemu moja ya kurekebisha." : `Kuna sehemu ${n} za kurekebisha.`),
   },
@@ -72,12 +72,12 @@ const sw = {
     list: "Oda zako", none: "Huna oda bado", noneBody: "Oda zako zitakaa hapa, kwenye simu hii.", staffNone: "Oda mpya zitaonekana hapa mara mteja anapoweka oda.", start: "Fungua menyu", missing: "Hatukuipata oda hii.", loading: "Tunatafuta oda yako...",
     stage: { saved: "Bado haijatumwa", scheduled: "Imepangwa", cooking: "Inapikwa", road: "Iko njiani", due: "Inafika sasa", received: "Umeshiba?", cancelled: "Imeghairiwa" } as Record<Stage, string>,
     say: {
-      saved: "Oda imehifadhiwa hapa. Itume jikoni ili waanze kupika.", scheduled: "Jiko litaanza kupika kabla ya muda uliochagua.", cooking: "Kwa makadirio, sasa chakula kiko jikoni.", road: "Kwa makadirio, bajaji imeondoka Kijitonyama.",
+      saved: "Oda imehifadhiwa hapa. Bonyeza Tuma jikoni ili waanze kupika.", scheduled: "Jiko litaanza kupika kabla ya muda uliochagua.", cooking: "Kwa makadirio, sasa chakula kiko jikoni.", road: "Kwa makadirio, bajaji imeondoka Kijitonyama.",
       due: "Kwa makadirio, chakula kinapaswa kuwa kimefika. Kama bado, wapigie jikoni.", received: "Asante kwa kula na jiji.", cancelled: "Oda hii haitapikwa.",
     } as Record<Stage, string>,
-    send: "Tuma kwa WhatsApp", resend: "Tuma tena", got: "Nimepokea", cancel: "Ghairi oda", again: "Agiza tena", call: "Piga jikoni", copy: "Nakili risiti", copied: "Risiti imenakiliwa", arrive: "Makadirio ya kufika",
-    steps: ["Imetumwa", "Inapikwa", "Njiani", "Imefika"], note: "Muda na mahali pa bajaji ni makadirio. Jiko ndilo linalothibitisha kwa WhatsApp.",
-    cancelMsg: (id: string) => `Habari, naomba kughairi oda ${id}.`, receipt: "Risiti", reordered: "Sahani zimerudi kikapuni", placed: (d: string) => `Imewekwa ${d}`,
+    send: "Tuma jikoni", got: "Nimepokea", cancel: "Ghairi oda", again: "Agiza tena", call: "Piga jikoni", copy: "Nakili risiti", copied: "Risiti imenakiliwa", arrive: "Makadirio ya kufika",
+    steps: ["Imetumwa", "Inapikwa", "Njiani", "Imefika"], note: "Muda na mahali pa bajaji ni makadirio. Jiko linathibitisha kupitia ujumbe wa oda.",
+    receipt: "Risiti", reordered: "Sahani zimerudi kikapuni", placed: (d: string) => `Imewekwa ${d}`,
   },
   chat: {
     title: "Ujumbe wa oda", open: "Ujumbe", hide: "Funga ujumbe", placeholder: "Andika ujumbe kwa jiko...", send: "Tuma",
@@ -111,10 +111,10 @@ const sw = {
   help: {
     title: "Tukusaidie nini?", lead: "Jibu la haraka liko hapa. Lisipokuwepo, mtu wa jikoni atakujibu.",
     faq: [
-      ["Oda yangu inafikaje jikoni?", "Ukiweka oda, inaingia kwenye daftari la jiko mara moja. Kisha unaweza kubonyeza Tuma kwa WhatsApp, na ujumbe wenye oda nzima unafunguka tayari kwa kutumwa. Jiko linaipokea na kukuthibitishia."],
-      ["Nalipaje?", "Taslimu chakula kikifika, au kwa Lipa Namba. Ukichagua Lipa Namba, jiko linakutumia namba kwenye WhatsApp. Usilipe namba uliyoipata kwingine."],
+      ["Oda yangu inafikaje jikoni?", "Ukiweka oda, inaingia kwenye daftari la jiko mara moja. Unaweza kufuatilia hatua zake kwenye ukurasa wa oda, na ujumbe wako wowote unamfikia mpishi papo hapo."],
+      ["Nalipaje?", "Taslimu chakula kikifika, au kwa Lipa Namba. Ukichagua Lipa Namba, tuma ujumbe kwenye oda yako ili jiko likutumie namba ya kulipia. Usilipe namba uliyoipata kwingine."],
       ["Nauli ni kiasi gani?", "Nauli ni TSh 3,000 kwa oda moja, na inaonekana kwenye kikapu kabla hujaweka oda."],
-      ["Naweza kughairi?", "Ndiyo, kwa kubonyeza Ghairi oda kwenye ukurasa wa oda; jiko litaona oda imeghairiwa. Ukiwa na shaka, wapigie jikoni au waandikie WhatsApp mapema iwezekanavyo."],
+      ["Naweza kughairi?", "Ndiyo. Bonyeza Ghairi oda kwenye ukurasa wa oda; jiko litaona mara moja. Ukiwa na shaka, tuma ujumbe kwenye oda mapema iwezekanavyo."],
       ["Mnafungua saa ngapi?", "Kila siku kuanzia saa 2 asubuhi hadi saa 4 usiku. Nje ya muda huo unaweza kupanga oda ya baadaye."],
       ["Nina mzio. Nifanyeje?", "Kila sahani inaonyesha kama ina nazi, samaki, mayai, ngano au maziwa. Kwenye menyu unaweza kuziondoa. Mzio wako ukiwa mkali, piga jikoni kwanza."],
       ["Taarifa zangu zinakaa wapi?", "Jina, namba na mahali pako vinatumwa pamoja na oda yako kwenye daftari la jiko, na vinakaa kwenye kifaa hiki. Unaweza kufuta taarifa zako kwenye Akaunti; oda zilizotumwa tayari zinabaki jikoni."],
@@ -174,7 +174,7 @@ const en: Copy = {
   },
   steps: {
     title: "Three steps, that is it",
-    list: [["Pick a dish", "Add kachumbari, ugali or chilli. The price updates as you go."], ["Tell us where you live", "You see distance, delivery and time before you pay."], ["Send it to the kitchen", "Your order enters the kitchen straight away, and you can also send it on WhatsApp. Pay cash on arrival, or by Lipa Namba."]],
+    list: [["Pick a dish", "Add kachumbari, ugali or chilli. The price updates as you go."], ["Tell us where you live", "You see distance, delivery and time before you pay."], ["Place the order", "Your order goes into the kitchen straight away. Pay cash on arrival, or by Lipa Namba."]],
   },
   bongo: {
     title: "Bongo is Dar", body: "Bongo is the nickname of Dar es Salaam, from ubongo, the Swahili word for brain. You use yours every day in this city. It needs feeding.", link: "Read about our kitchen",
@@ -196,8 +196,8 @@ const en: Copy = {
     landmark: "Exact place", landmarkHint: "Street, house, or a landmark nearby", name: "Your name", phone: "Phone number", phoneHint: "07XX XXX XXX",
     now: "As soon as possible", nowSub: (n) => `About ${n} minutes once the kitchen confirms`, later: "Pick a time", laterSub: "Today or tomorrow, within kitchen hours", slot: "Arrival time", today: "Today", tomorrow: "Tomorrow",
     shut: "The kitchen is closed right now, so pick a delivery time.",
-    cash: "Cash", cashSub: "You pay when the food arrives", lipa: "Lipa Namba", lipaSub: "The kitchen sends you the number on WhatsApp",
-    place: (s) => `Place order, ${s}`, after: "Your order reaches the kitchen right away. You can also send it on WhatsApp.",
+    cash: "Cash", cashSub: "You pay when the food arrives", lipa: "Lipa Namba", lipaSub: "The kitchen sends you the number in an order message",
+    place: (s) => `Place order, ${s}`, after: "Your order goes into the kitchen straight away. Message the kitchen from the order page if you need payment details.",
     errors: { area: "Pick your area.", landmark: "Describe the place in 6 letters or more so the driver can find you.", name: "Enter your name.", phone: "Enter a Tanzanian number, for example 0712 345 678.", slot: "Pick a time." },
     fix: (n) => (n === 1 ? "One field needs fixing." : `${n} fields need fixing.`),
   },
@@ -205,12 +205,12 @@ const en: Copy = {
     list: "Your orders", none: "No orders yet", noneBody: "Your orders will stay here, on this device.", staffNone: "New orders will appear here as soon as a customer places one.", start: "Open the menu", missing: "We could not find this order.", loading: "Looking for your order...",
     stage: { saved: "Not sent yet", scheduled: "Scheduled", cooking: "Cooking", road: "On its way", due: "Arriving now", received: "Full yet?", cancelled: "Cancelled" },
     say: {
-      saved: "The order is saved here. Send it to the kitchen so they can start.", scheduled: "The kitchen will start cooking before the time you picked.", cooking: "By our estimate, the food is in the kitchen now.", road: "By our estimate, the bajaji has left Kijitonyama.",
+      saved: "The order is saved here. Tap Send to kitchen so they can start.", scheduled: "The kitchen will start cooking before the time you picked.", cooking: "By our estimate, the food is in the kitchen now.", road: "By our estimate, the bajaji has left Kijitonyama.",
       due: "By our estimate, the food should be with you. If it is not, call the kitchen.", received: "Thank you for eating with the city.", cancelled: "This order will not be cooked.",
     },
-    send: "Send on WhatsApp", resend: "Send again", got: "I have it", cancel: "Cancel order", again: "Order again", call: "Call the kitchen", copy: "Copy receipt", copied: "Receipt copied", arrive: "Estimated arrival",
-    steps: ["Sent", "Cooking", "On the road", "Arrived"], note: "Times and the bajaji’s position are estimates. The kitchen confirms on WhatsApp.",
-    cancelMsg: (id) => `Habari, naomba kughairi oda ${id}.`, receipt: "Receipt", reordered: "The dishes are back in your basket", placed: (d) => `Placed ${d}`,
+    send: "Send to kitchen", got: "I have it", cancel: "Cancel order", again: "Order again", call: "Call the kitchen", copy: "Copy receipt", copied: "Receipt copied", arrive: "Estimated arrival",
+    steps: ["Sent", "Cooking", "On the road", "Arrived"], note: "Times and the bajaji's position are estimates. The kitchen confirms in your order messages.",
+    receipt: "Receipt", reordered: "The dishes are back in your basket", placed: (d) => `Placed ${d}`,
   },
   chat: {
     title: "Order messages", open: "Messages", hide: "Hide messages", placeholder: "Write a message to the kitchen...", send: "Send",
@@ -244,10 +244,10 @@ const en: Copy = {
   help: {
     title: "What can we fix?", lead: "The quick answer is here. If it is not, a person in the kitchen will reply.",
     faq: [
-      ["How does my order reach the kitchen?", "When you place an order it enters the kitchen's order book straight away. You can then tap Send on WhatsApp and a message with the whole order opens, ready to go. The kitchen receives it and confirms."],
-      ["How do I pay?", "Cash when the food arrives, or by Lipa Namba. If you pick Lipa Namba, the kitchen sends you the number on WhatsApp. Do not pay a number you got anywhere else."],
+      ["How does my order reach the kitchen?", "When you place an order it goes into the kitchen's order book straight away. You can follow each step on the order page, and any message you send reaches the cook immediately."],
+      ["How do I pay?", "Cash when the food arrives, or by Lipa Namba. If you pick Lipa Namba, message the kitchen from your order so they can send you the payment number. Do not pay a number you got anywhere else."],
       ["How much is delivery?", "TSh 3,000 per order. You see it in the basket before you place anything."],
-      ["Can I cancel?", "Yes: tap Cancel order on the order page and the kitchen sees it is cancelled. If in doubt, call or message the kitchen as early as you can."],
+      ["Can I cancel?", "Yes. Tap Cancel order on the order page and the kitchen sees it straight away. If in doubt, message the kitchen from the order as early as you can."],
       ["When are you open?", "Every day from 8:00 am to 10:00 pm. Outside those hours you can schedule an order."],
       ["I have an allergy. What should I do?", "Every dish says whether it contains coconut, fish, egg, gluten or milk, and the menu can hide them. If your allergy is severe, call the kitchen first."],
       ["Where is my information kept?", "Your name, number and place are sent with your order to the kitchen's order book, and your details stay on this device. You can delete your information under Account; orders already sent stay with the kitchen."],

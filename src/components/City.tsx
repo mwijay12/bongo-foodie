@@ -5,7 +5,7 @@ import type { Pad, RamaniScene } from "../city/RamaniScene";
 import { area, KITCHEN, routeOf } from "../data/areas";
 import { useCopy } from "../i18n/copy";
 import { calm, gsap } from "../lib/motion";
-import { darTime, phaseOf } from "../lib/time";
+import { darTime, phaseOf, type PhaseId } from "../lib/time";
 
 export function hasWebGL() {
   if (new URLSearchParams(window.location.search).has("nowebgl")) return false;
@@ -16,10 +16,10 @@ export function hasWebGL() {
   }
 }
 
-export const cityOptions = (): CityOptions => ({
+export const cityOptions = (phase: PhaseId = phaseOf(darTime())): CityOptions => ({
   small: window.innerWidth < 900 || window.matchMedia("(pointer: coarse)").matches,
   reduced: calm(),
-  phase: phaseOf(darTime()),
+  phase,
 });
 
 /** Runs a 3D scene inside an element: builds it, sizes it, pauses it offscreen, clears it away. */
@@ -106,7 +106,7 @@ interface MapProps {
 /** The delivery map. Falls back to a drawn SVG of the same coastline and route. */
 export default function CityMap({ areaId, ride = null, showRide = true, pad, className = "" }: MapProps) {
   const { t } = useCopy();
-  const { host, scene, failed } = useCity<RamaniScene>(async (c) => (await import("../city/RamaniScene")).RamaniScene.create(c, cityOptions()), true);
+  const { host, scene, failed } = useCity<RamaniScene>(async (c) => (await import("../city/RamaniScene")).RamaniScene.create(c, cityOptions("mchana")), true);
   const kitchen = useRef<HTMLSpanElement>(null), home = useRef<HTMLSpanElement>(null);
   const a = area(areaId);
   const route = useMemo(() => (a ? routeOf(a) : null), [a]);

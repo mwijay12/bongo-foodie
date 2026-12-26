@@ -6,12 +6,14 @@ export type { Toast } from "./toast";
 import { persist } from "zustand/middleware";
 import { AREAS, area } from "../data/areas";
 import { ADDONS, dish, type Lang } from "../data/menu";
-import { cleanStoredOrder, createOrder, updateOrderStatus, type Contact } from "../lib/cloud";
+import { cleanStoredOrder, createOrder, readOrderState, updateOrderStatus, type Contact } from "../lib/cloud";
 import { notifyKitchen } from "../lib/notify";
 import { lineKey, MAX_QTY, newOrderId, PROMO, promoState, totals, unitPrice, type Line, type Order } from "../lib/shop";
 import { reportError } from "./toast";
 
 const clampQty = (n: number) => Math.max(1, Math.min(MAX_QTY, Math.round(n) || 1));
+/** Keeps a double tap from sending the same order twice while the first write is in flight. */
+const sending = new Set<string>();
 /** Stored baskets outlive menu changes, so everything read back is checked against today's menu. */
 const cleanLines = (raw: unknown): Line[] =>
   (Array.isArray(raw) ? raw : []).flatMap((l: Partial<Line>) => {
@@ -130,7 +132,8 @@ interface Orders {
   /** Contact details for orders in the book, fetched one by one. */
   contacts: Record<string, Contact>;
   place: (o: Pick<Order, "name" | "phone" | "areaId" | "landmark" | "slot" | "pay">) => string | null;
-  mark: (id: string, what: "sentAt" | "receivedAt" | "cancelledAt") => void;
+  send: (id: string) => void;
+  mark: (id: string, what: "receivedAt" | "cancelledAt") => void;
   drop: (id: string) => void;
   dropAll: () => void;
   setCloudOrders: (orders: Order[]) => void;
@@ -140,7 +143,7 @@ interface Orders {
 }
 export const useOrders = create<Orders>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       mine: [],
       orders: [],
       contacts: {},
@@ -165,15 +168,48 @@ export const useOrders = create<Orders>()(
         set((s) => ({ mine: [order, ...s.mine].slice(0, 40) }));
         clear();
         void createOrder(order)
-          .then(() => notifyKitchen("order", order.id))
+          .then(() => get().send(order.id))
           .catch(reportError);
         return order.id;
       },
+      send: (id) => {
+        const hit = get().mine.find((x) => x.id === id) ?? get().orders.find((x) => x.id === id);
+        if (!hit || hit.sentAt || hit.cancelledAt || sending.has(id)) return;
+        sending.add(id);
+        void (async () => {
+          const stamp = (patch: Partial<Pick<Order, "sentAt" | "cancelledAt">>) => set((s) => ({
+            mine: s.mine.map((x) => (x.id === id && !x.sentAt && !x.cancelledAt ? { ...x, ...patch } : x)),
+            orders: s.orders.map((x) => (x.id === id && !x.sentAt && !x.cancelledAt ? { ...x, ...patch } : x)),
+          }));
+          try {
+            const remote = await readOrderState(id);
+            if (remote.cancelledAt) { stamp({ cancelledAt: remote.cancelledAt }); return; }
+            if (!remote.exists) {
+              const local = get().mine.find((x) => x.id === id);
+              if (!local) throw new Error("Order is not in the kitchen book.");
+              await createOrder({ ...local, sentAt: null, receivedAt: null, cancelledAt: null });
+            } else if (remote.sentAt) {
+              stamp({ sentAt: remote.sentAt });
+              return;
+            }
+            const at = Date.now();
+            await updateOrderStatus(id, "sentAt", at);
+            stamp({ sentAt: at });
+            notifyKitchen("order", id);
+          } catch (e) {
+            reportError(e);
+          } finally {
+            sending.delete(id);
+          }
+        })();
+      },
       mark: (id, what) => {
+        const hit = get().mine.find((x) => x.id === id) ?? get().orders.find((x) => x.id === id);
+        if (!hit || hit[what] || hit.cancelledAt || (what === "cancelledAt" && hit.receivedAt)) return;
         const at = Date.now();
         const stamp = (list: Order[]) => list.map((x) => (x.id === id && !x[what] ? { ...x, [what]: at } : x));
         set((s) => ({ mine: stamp(s.mine), orders: stamp(s.orders) }));
-        updateOrderStatus(id, what, at).catch((e) => {
+        void updateOrderStatus(id, what, at).catch((e) => {
           const undo = (list: Order[]) => list.map((x) => (x.id === id && x[what] === at ? { ...x, [what]: null } : x));
           set((s) => ({ mine: undo(s.mine), orders: undo(s.orders) }));
           reportError(e);

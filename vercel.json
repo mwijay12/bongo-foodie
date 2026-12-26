@@ -6,5 +6,9 @@
   "functions": {
     "api/notify.ts": { "maxDuration": 10 },
     "api/ai.ts": { "maxDuration": 30 }
-  }
+  },
+  "rewrites": [
+    { "source": "/admin", "destination": "/admin/index.html" },
+    { "source": "/admin/:path*", "destination": "/admin/index.html" }
+  ]
 }

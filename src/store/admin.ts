@@ -12,7 +12,9 @@ import { reportError } from "./toast";
 export type { Role };
 export const ROLE_LABEL: Record<Role, { sw: string; en: string }> = {
   admin: { sw: "Msimamizi", en: "Admin" },
-  waiter: { sw: "Mpishi / dereva", en: "Kitchen & rider" },
+  cook: { sw: "Mpishi", en: "Cook" },
+  driver: { sw: "Dereva", en: "Driver" },
+  waiter: { sw: "Mpishi / dereva", en: "Cook & driver" },
 };
 
 type SavedAdmin = Pick<AdminState, "overrides" | "custom" | "hidden" | "settings" | "disabledAreas">;

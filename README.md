@@ -36,7 +36,7 @@
 ### Kwa jiko na wafanyakazi
 
 - **Kuingia kwa Google** — kitufe cha Google kipo kwenye Akaunti (`/akaunti`), kwenye kadi fupi ya wafanyakazi kwenye Malipo (`/malipo`) na Oda (`/oda`), na kwenye lango la jiko (`/admin`). Kadi fupi ya Malipo/Oda haizuii mteja kuagiza bila akaunti. Wafanyakazi walio kwenye orodha ya `src/lib/staff.ts` na `firestore.rules` pekee wanaweza kufungua jiko.
-- **Dashibodi ya oda** — mauzo ya leo, oda zinazoendelea, wastani na sahani zinazouzwa zaidi; badilisha hali ya oda na ujibu gumzo la mteja.
+- **Dashibodi ya oda** — mauzo ya leo, oda zinazoendelea, wastani na sahani zinazouzwa zaidi; anza oda ambayo haijatumwa, thibitisha kuwa imefika, ghairi oda na ujibu gumzo la mteja.
 - **Menyu na picha** — hariri jina, bei, dakika, kiwango cha pilipili, maelezo na mizio; badilisha picha, ficha au ongeza sahani mpya.
 - **Mipangilio ya duka** — ada ya usafiri, promo, saa za kufungua, simu, WhatsApp, barua pepe, anwani ya jiko, namba za Lipa Namba na maeneo yanayofanya kazi.
 
@@ -65,7 +65,7 @@
 </p>
 
 - **SPA** (`src/`) inajengwa na Vite kama faili moja la `dist/index.html` na kutumia `HashRouter`, hivyo link zinafanya kazi kwenye hosting yoyote.
-- **Firestore** (`database: default`) ndiyo chanzo cha ukweli: oda, mawasiliano ya oda, gumzo, menyu, mipangilio na picha za sahani. Kila kitu kinasikilizwa kwa `onSnapshot`.
+- **Firestore** (`database: default`) ndiyo chanzo cha ukweli: oda, mawasiliano ya oda, gumzo, menyu, mipangilio na picha za sahani. Kila kitu kinasikilizwa kwa `onSnapshot`. Oda mpya huundwa na kutumwa jikoni kiotomatiki (`sentAt`); hali za baadaye (inapikwa, njiani, imefika) zinatokana na muda, na wateja au jiko huthibitisha kupokea (`receivedAt`) au kughairi (`cancelledAt`).
 - **`/api/notify`** ni Vercel Function ndogo (`api/notify.ts`) inayosoma oda na mawasiliano kwa REST, kisha kutuma barua pepe au SMS. Ina kikomo cha maombi 30 kwa dakika 10 kwa IP na uthibitishaji mkali wa `orderId`.
 - **`/api/ai`** (`api/ai.ts`) ndiyo mpishi wa AI upande wa seva. Inapokea swali, lugha, historia fupi na snapshot ya umma ya menyu/maeneo/mipangilio; inajaribu Inception kisha Agnes kwa funguo zinazozunguka, kisha hurudisha maandishi na hadi sahani 3 za menyu. Funguo hazitoki kwenye browser; kikomo ni maombi 20 kwa dakika kwa IP. AI ikishindikana, kiolesura hutumia `askLocalChef` ya kifaa.
 - **PWA** — `public/manifest.webmanifest`, `public/sw.js` na `public/icons/*` hutoa usakinishaji na shell ya offline kwenye build ya production; `src/lib/pwa.ts` husimamia `beforeinstallprompt` na usajili wa service worker.
@@ -137,9 +137,9 @@ Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye maz
 - Kikomo cha SMS: arifa moja ni herufi 160; ukishaweka `SMS_GATEWAY_URL`, Beem na funguo zake hazitumiki. Vercel Function inasubiri hadi sekunde 6 kwa kifaa; ikiwa simu iko offline, hali ya SMS inakuwa `failed` lakini oda haizuiliki.
 - Usiweke username/password kwenye browser; zinakaa kwenye environment variables za Vercel pekee na hupitishwa kwa HTTPS Basic Auth kwa gateway.
 
-**API:** `POST /api/notify` na body `{"kind":"order"|"chat","orderId":"BF-XXXXXX","text":"..."}` (`text` inahitajika kwa `chat`, hadi herufi 400). Huitwa kiotomatiki na app baada ya oda kuundwa na baada ya mteja kutuma ujumbe; hakuna kiolesura kinachosubiri jibu lake.
+**API:** `POST /api/notify` na body `{"kind":"order"|"chat","orderId":"BF-XXXXXX","text":"..."}` (`text` inahitajika kwa `chat`, hadi herufi 400). Huitwa kiotomatiki na app baada ya oda kutumwa jikoni na baada ya mteja kutuma ujumbe; hakuna kiolesura kinachosubiri jibu lake.
 
-**Mpishi AI:** `POST /api/ai` na body `{"question":"...","lang":"sw"|"en","history":[...],"context":{...}}`. Inajaribu Inception kisha Agnes, na hurudisha `{ "ok": true, "text": "...", "dishes": [...], "source": "inception"|"agnes" }`; ikiwa funguo hazipo au hazikubaliki hurudisha `503 {"ok":false,"error":"unavailable"}` na kiolesura huendelea na mpishi wa ndani. Kikomo ni maombi 20 kwa dakika 10 kwa IP; body hadi 96 KB na muktadha hadi 60 KB. Funguo hazitoki kwenye browser.
+**Mpishi AI:** `POST /api/ai` na body `{"q":"...","lang":"sw"|"en","history":[...],"context":{...}}`. Inajaribu Inception kisha Agnes, na hurudisha `{ "ok": true, "text": "...", "dishes": [...], "source": "inception"|"agnes" }`; ikiwa funguo hazipo au hazikubaliki hurudisha `503 {"ok":false,"error":"unavailable"}` na kiolesura huendelea na mpishi wa ndani. Muktadha usio kamili hurudisha `400 {"ok":false,"error":"bad_context"}`. Kikomo ni maombi 20 kwa dakika 10 kwa IP; body hadi 96 KB na muktadha hadi 60 KB. Funguo hazitoki kwenye browser.
 
 **PWA:** `public/manifest.webmanifest` na `public/sw.js` huhifadhi shell ya app kwa matumizi bila mtandao kwenye production; usajili unafanywa na `src/lib/pwa.ts` kwenye build tu (si kwenye dev). Service worker haihifadhi `/api/*`, Firestore, au data binafsi.
 
@@ -157,7 +157,7 @@ Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye maz
 
 1. Ingiza repo kwenye Vercel (au kimbiza `npx vercel --prod`).
 2. Weka environment variables za AI (`INCEPTION_*`, `AGNES_*`), SMTP na SMS (`SMS_GATEWAY_*` au `BEEM_*`) kwenye project ya Vercel; angalia `.env.example`.
-3. Ongeza domain ya production (mf. `bongofoodie.vercel.app`) kwenye Firebase Auth → Settings → Authorized domains; bila hivyo Google sign-in ya wafanyakazi itakataa domain.
+3. Ongeza domain ya production (mf. `bongo-foodie.vercel.app`) kwenye Firebase Auth → Settings → Authorized domains; bila hivyo Google sign-in ya wafanyakazi itakataa domain.
 4. PWA inahitaji HTTPS (Vercel hutoa kiotomatiki); service worker na install prompt hufanya kazi kwenye build ya production, si kwenye `vite dev`.
 
 ## Muundo wa mradi

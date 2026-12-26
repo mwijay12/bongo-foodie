@@ -124,13 +124,15 @@ function Story() {
           <article key={d.id} className="chapter" data-on={failed || chapter === i} data-side={i % 2 ? "right" : "left"} data-phase={PHASES[i]} inert={!failed && chapter !== i}>
             {failed && <img src={plateOf(d)} alt="" />}
             <div>
-              <p className="chapter-when">{t.phases[PHASES[i]]}</p>
+              <div className="chapter-top">
+                <p className="chapter-when">{t.phases[PHASES[i]]}</p>
+                <strong className="dsp price">{tsh(d.price)}</strong>
+              </div>
               <h2 className="dsp"><Dots text={d.name[lang]} /></h2>
               <p className="chapter-line">{t.day[PHASES[i]]}</p>
               <div className="row">
                 <Btn tone="ink" onClick={() => add(d)}>{t.dish.add}</Btn>
                 <A to={`/menyu/${d.id}`} className="link">{t.dish.see}</A>
-                <strong className="dsp price">{tsh(d.price)}</strong>
               </div>
             </div>
           </article>

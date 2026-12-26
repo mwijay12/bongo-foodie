@@ -15,7 +15,6 @@ import { useOrders, useToast } from "../store";
 import { usePage } from "./page";
 
 const STAGES: Stage[] = ["saved", "scheduled", "cooking", "road", "received"];
-const NEXT: Partial<Record<Stage, Stage>> = { saved: "cooking", scheduled: "cooking", cooking: "road", road: "received" };
 
 function Gate() {
   const { t, lang } = useCopy();
@@ -72,14 +71,9 @@ function Stats({ orders }: { orders: Order[] }) {
 
 function OrderCard({ o, contact }: { o: Order; contact?: Contact }) {
   const { t, lang } = useCopy();
-  const now = useNow(10_000), p = progressOf(o, now), mark = useOrders((s) => s.mark), a = area(o.areaId);
+  const now = useNow(10_000), p = progressOf(o, now), mark = useOrders((s) => s.mark), send = useOrders((s) => s.send), a = area(o.areaId);
   const [chatOpen, setChatOpen] = useState(false);
   const name = o.name || contact?.name || "", phone = o.phone || contact?.phone || "", landmark = o.landmark || contact?.landmark || "";
-  const setStatus = (stage: Stage) => {
-    if (stage === "received") mark(o.id, "receivedAt");
-    else if (stage === "cancelled") mark(o.id, "cancelledAt");
-    else if (stage === "cooking" || stage === "road" || stage === "scheduled") mark(o.id, "sentAt");
-  };
   return (
     <article className="ocard" data-stage={p.stage}>
       <header>
@@ -100,8 +94,9 @@ function OrderCard({ o, contact }: { o: Order; contact?: Contact }) {
       </ul>
       <p className="ocard-meta">{landmark ? `${landmark} · ` : ""}{o.pay === "cash" ? t.checkout.cash : t.checkout.lipa}{o.slot ? `, ${clockAt(o.slot, lang)}` : ""}</p>
       <div className="ocard-do">
-        {NEXT[p.stage] && <Btn tone="sun" onClick={() => setStatus(NEXT[p.stage]!)}>{t.order.stage[NEXT[p.stage]!]}</Btn>}
-        {p.stage !== "received" && p.stage !== "cancelled" && <button type="button" className="link" onClick={() => setStatus("cancelled")}>{t.order.cancel}</button>}
+        {p.stage === "saved" && <Btn tone="sun" onClick={() => send(o.id)}>{t.order.send}</Btn>}
+        {(p.stage === "scheduled" || p.stage === "cooking" || p.stage === "road" || p.stage === "due") && <Btn tone="sun" onClick={() => mark(o.id, "receivedAt")}>{t.order.steps[3]}</Btn>}
+        {p.stage !== "received" && p.stage !== "cancelled" && <button type="button" className="link" onClick={() => mark(o.id, "cancelledAt")}>{t.order.cancel}</button>}
         <button type="button" className="link" aria-expanded={chatOpen} onClick={() => setChatOpen((v) => !v)}>{chatOpen ? t.chat.hide : t.chat.open}</button>
         <A to={`/oda/${o.id}`} className="link">{t.order.receipt}</A>
       </div>
@@ -110,7 +105,7 @@ function OrderCard({ o, contact }: { o: Order; contact?: Contact }) {
   );
 }
 
-function OrdersTab() {
+export function OrdersTab() {
   const { t, lang } = useCopy();
   useAdmin((s) => s.menuRev);
   const orders = useOrders((s) => s.orders), contacts = useOrders((s) => s.contacts);
@@ -224,7 +219,7 @@ function DishForm({ d, onClose }: { d: Dish; onClose: () => void }) {
   );
 }
 
-function MenuTab() {
+export function MenuTab() {
   const { t, lang } = useCopy();
   useAdmin((s) => s.menuRev);
   const toggleHidden = useAdmin((s) => s.toggleHidden), hidden = useAdmin((s) => s.hidden);
@@ -258,7 +253,7 @@ function MenuTab() {
   );
 }
 
-function SettingsTab() {
+export function SettingsTab() {
   const { t, lang } = useCopy();
   const s = useAdmin((x) => x.settings), save = useAdmin((x) => x.saveSettings), show = useToast((x) => x.show);
   const [v, setV] = useState<Settings>(() => ({ ...DEFAULT_SETTINGS, ...s, tills: { ...DEFAULT_SETTINGS.tills, ...s.tills } }));
@@ -300,12 +295,12 @@ function SettingsTab() {
         </div>
       </fieldset>
       <Btn type="submit" tone="sun">{lang === "sw" ? "Hifadhi mipangilio" : "Save settings"}</Btn>
-      <p className="fine">{lang === "sw" ? "Namba hizi ndizo jiko litakazotuma kwenye WhatsApp. Usitumie namba za mfano." : "These are the numbers the kitchen will send on WhatsApp. Do not use the sample ones."}</p>
+      <p className="fine">{lang === "sw" ? "Namba hizi ni za maelekezo ya malipo kwa mteja. Usitumie namba za mfano." : "These numbers are for payment instructions to the customer. Do not use the sample ones."}</p>
     </form>
   );
 }
 
-function AreasTab() {
+export function AreasTab() {
   const { t, lang } = useCopy();
   const off = useAdmin((s) => s.disabledAreas), toggle = useAdmin((s) => s.toggleArea);
   return (

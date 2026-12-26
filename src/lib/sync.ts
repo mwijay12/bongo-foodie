@@ -10,7 +10,7 @@ let stopOrders: Unsubscribe | null = null;
 const fetchingContacts = new Set<string>();
 let lastReport = 0;
 
-const isStaff = (role: Role | null): role is "admin" | "waiter" => role === "admin" || role === "waiter";
+const isStaff = (role: Role | null): boolean => role !== null;
 
 /** Keeps a broken connection from stacking the same message again and again. */
 function fail(e: unknown) {

@@ -4,13 +4,13 @@ import CityMap from "../components/City";
 import { PHASE_COLOR } from "../components/Logo";
 import OrderChat from "../components/OrderChat";
 import { StaffAccess } from "../components/StaffAccess";
-import { A, Btn, BtnLink, BtnOut, Dots, Rings, Title } from "../components/ui";
+import { A, Btn, BtnLink, Dots, Rings, Title } from "../components/ui";
 import { area } from "../data/areas";
 import { anyDish, dish, plateOf, tsh } from "../data/menu";
 import { useCopy } from "../i18n/copy";
 import { fetchOrder } from "../lib/cloud";
 import { useNow } from "../lib/motion";
-import { CONTACT, orderMessage, progressOf, whatsapp, type Order, type Stage } from "../lib/shop";
+import { CONTACT, orderMessage, progressOf, type Order, type Stage } from "../lib/shop";
 import { clockAt, PHASES } from "../lib/time";
 import { useAdmin, useCart, useOrders, useToast } from "../store";
 import Lost from "./Lost";
@@ -32,7 +32,7 @@ export function OrdersPage() {
   const { t, lang } = useCopy();
   usePage(`${t.order.list} | BongoFoodie`, true);
   const role = useAdmin((s) => s.role);
-  const staff = role === "admin" || role === "waiter";
+  const staff = role !== null;
   useAdmin((s) => s.menuRev);
   const mine = useOrders((s) => s.mine), cloud = useOrders((s) => s.orders);
   const orders = staff ? cloud : mine;
@@ -80,7 +80,7 @@ function Track({ o }: { o: Order }) {
   useAdmin((s) => s.settings);
   const now = useNow(4_000), p = progressOf(o, now), a = area(o.areaId);
   usePage(`${s.stage[p.stage]}, ${o.id} | BongoFoodie`, true);
-  const mark = useOrders((x) => x.mark), show = useToast((x) => x.show), again = useReorder();
+  const mark = useOrders((x) => x.mark), send = useOrders((x) => x.send), show = useToast((x) => x.show), again = useReorder();
   const live = p.stage === "scheduled" || p.stage === "cooking" || p.stage === "road" || p.stage === "due";
   const message = orderMessage(o);
   const who = [o.name, o.phone].filter(Boolean).join(", ");
@@ -103,13 +103,11 @@ function Track({ o }: { o: Order }) {
         {live && p.stage !== "due" && <p className="eta"><span>{s.arrive}</span><b className="dsp">{clockAt(p.eta, lang)}</b></p>}
         {p.stage !== "cancelled" && <Rings names={s.steps} active={STEP[p.stage]} label={s.steps.join(", ")} colors={PHASES.map((x) => PHASE_COLOR[x])} />}
         <div className="track-do">
-          {p.stage === "saved" && <BtnOut tone="sun" href={whatsapp(message)} onClick={() => mark(o.id, "sentAt")}>{s.send}</BtnOut>}
+          {p.stage === "saved" && <Btn tone="sun" onClick={() => send(o.id)}>{s.send}</Btn>}
           {live && <Btn tone={p.stage === "due" || p.stage === "road" ? "sun" : "ink"} onClick={() => mark(o.id, "receivedAt")}>{s.got}</Btn>}
           {(p.stage === "received" || p.stage === "cancelled") && <Btn tone="sun" onClick={() => again(o)}>{s.again}</Btn>}
-          {live && <a className="link" href={whatsapp(message)} target="_blank" rel="noopener noreferrer">{s.resend}</a>}
           {live && <a className="link" href={`tel:${CONTACT.phone}`}>{s.call}</a>}
-          {p.stage === "saved" && <button type="button" className="link" onClick={() => mark(o.id, "cancelledAt")}>{s.cancel}</button>}
-          {(p.stage === "scheduled" || p.stage === "cooking") && <a className="link" href={whatsapp(s.cancelMsg(o.id))} target="_blank" rel="noopener noreferrer" onClick={() => mark(o.id, "cancelledAt")}>{s.cancel}</a>}
+          {(p.stage === "saved" || p.stage === "scheduled" || p.stage === "cooking") && <button type="button" className="link" onClick={() => mark(o.id, "cancelledAt")}>{s.cancel}</button>}
         </div>
         {live && <p className="fine">{s.note}</p>}
 

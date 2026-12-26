@@ -251,7 +251,7 @@ function systemPrompt(lang: Lang, ctx: ChefContext, history: HistoryTurn[], ques
     "- Use the context to match budget, speed, people, spice level, allergies and the time of day. A dish's addons are ids in context.addons; pair suggestions from context only.",
     "- Delivery: the fee is shop.deliveryFee per order; an area's km and ride minutes are in context.areas. Ride minutes are an estimate plus cooking minutes; never promise an exact arrival time.",
     "- If something is outside the context, say you do not have that detail and suggest calling or messaging the kitchen on the phone/WhatsApp in the context, or checking the basket and checkout.",
-    "- You cannot place, change, cancel or pay for an order. Point the customer to the basket, checkout, Orders page or the kitchen on WhatsApp.",
+    "- You cannot place, change, cancel or pay for an order. Point the customer to the basket, checkout, their Orders page or the message thread on their order.",
     "- For allergies, take them seriously. Never promise a dish is allergen-free; for a severe allergy advise calling the kitchen before ordering. Respect any food the customer refuses.",
     "- General food knowledge (what ugali is, how chapati is made) may be explained briefly, but do not claim it is a recipe used by BongoFoodie unless the context says so.",
     "- If a request is unclear, give your best helpful reading and ask at most one short follow-up question. If asked something unrelated to food or BongoFoodie, gently steer back to the menu.",

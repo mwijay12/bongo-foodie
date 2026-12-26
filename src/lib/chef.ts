@@ -115,7 +115,7 @@ export async function askLocalChef(question: string, lang: Lang, now: DarTime): 
     return { text: sw ? `Jiko linafunguliwa ${a} na kufungwa ${z}, kila siku. Sasa hivi ${open ? "liko wazi" : "limefungwa, lakini unaweza kuweka oda ya baadaye"}.` : `The kitchen is open from ${a} to ${z} every day. Right now it is ${open ? "open" : "closed, but you can order for later"}.`, dishes: [] };
   }
   if (has(q, "punguzo", "promo", "discount", "ofa", "msimbo", "code")) return { text: sw ? `Tumia msimbo ${PROMO.code} kwenye kikapu. Unapunguza ${tsh(PROMO.off)} ukiwa na angalau sahani moja ya chakula.` : `Use the code ${PROMO.code} in your basket. It takes ${tsh(PROMO.off)} off when you have at least one dish.`, dishes: [] };
-  if (/lipa|malipo|m-?pesa|\bpay(ment|ing)?\b/.test(q)) return { text: sw ? "Unaweza kulipa taslimu chakula kikifika, au kwa Lipa Namba. Jiko litakutumia namba ya kulipia kwenye WhatsApp baada ya kupokea oda yako." : "Pay cash when the food arrives, or by Lipa Namba. The kitchen sends you the number on WhatsApp once they have your order.", dishes: [] };
+  if (/lipa|malipo|m-?pesa|\bpay(ment|ing)?\b/.test(q)) return { text: sw ? "Unaweza kulipa taslimu chakula kikifika, au kwa Lipa Namba. Ukichagua Lipa Namba, tuma ujumbe kwenye oda yako ili jiko likutumie namba ya kulipia." : "Pay cash when the food arrives, or by Lipa Namba. If you choose Lipa Namba, message the kitchen from your order and they will send you the payment number.", dishes: [] };
 
   // What to leave out
   const refused = [...q.matchAll(REFUSAL)].map((m) => m[1]).join(" "), asked = q.replace(REFUSAL, " ");

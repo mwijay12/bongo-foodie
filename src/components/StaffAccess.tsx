@@ -1,7 +1,7 @@
 import { useCopy } from "../i18n/copy";
 import { useGoogleSignIn } from "../lib/google";
 import { ROLE_LABEL, useAdmin } from "../store";
-import { Btn, BtnLink } from "./ui";
+import { Btn } from "./ui";
 
 export function KitchenAccount() {
   const { t, lang } = useCopy(), m = t.me;
@@ -30,7 +30,7 @@ export function KitchenAccount() {
                 <span className="me-google-role" data-role={role}>{ROLE_LABEL[role][lang]}</span>
                 <p className="fine">{m.staffWhat}</p>
                 <div className="me-google-actions">
-                  <BtnLink to="/admin" tone="ink">{m.openKitchen}</BtnLink>
+                  <a href="/admin" className="btn btn-ink">{m.openKitchen}</a>
                   <button type="button" className="link" onClick={logout}>{m.signOut}</button>
                 </div>
               </>
@@ -71,7 +71,7 @@ export function StaffAccess() {
           <>
             <p className="staff-access-who"><span>{m.googleSigned}</span><b>{email}</b></p>
             {role ? (
-              <BtnLink to="/admin" tone="ink">{m.openKitchen}</BtnLink>
+              <a href="/admin" className="btn btn-ink">{m.openKitchen}</a>
             ) : (
               <p className="err" role="alert">{m.googleNoAccess}</p>
             )}
