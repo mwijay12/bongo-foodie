@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 26" width="1280" height="26" role="presentation">
+  <style>
+    .rail { stroke-dasharray: 0.1 16; stroke-linecap: round; animation: run 1.7s linear infinite; }
+    .p { transform-box: fill-box; transform-origin: center; animation: beat 4.2s ease-in-out infinite; }
+    .p2 { animation-delay: .25s; } .p3 { animation-delay: .5s; } .p4 { animation-delay: .75s; }
+    @keyframes run { to { stroke-dashoffset: -16.1; } }
+    @keyframes beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.35); } 24% { transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .rail, .p { animation: none !important; } }
+  </style>
+  <line class="rail" x1="26" y1="13" x2="1254" y2="13" stroke="#F58220" stroke-width="3.6" opacity=".7"/>
+  <circle class="p" cx="556" cy="13" r="7" fill="#FFC233"/>
+  <circle class="p p2" cx="596" cy="13" r="7" fill="#F58220"/>
+  <circle class="p p3" cx="636" cy="13" r="7" fill="#D8412F"/>
+  <circle class="p p4" cx="676" cy="13" r="7" fill="#5FA8D3"/>
+</svg>
