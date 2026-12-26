@@ -1,0 +1,10 @@
+node_modules
+dist
+.qa
+.claude
+.firebase
+.vercel
+.env
+.env.*
+!.env.example
+*.log

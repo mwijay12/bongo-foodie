@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="sw">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>BongoFoodie: vyakula vya Kiafrika, Dar es Salaam</title>
+    <meta
+      name="description"
+      content="Samaki wa kupaka, pilau, nyama choma, chipsi mayai na mishkaki. Agiza vyakula vya Kiafrika kutoka jiko la Kijitonyama hadi mlangoni kwako, Dar es Salaam."
+    />
+    <meta name="theme-color" content="#0B1B33" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BongoFoodie" />
+    <meta property="og:title" content="BongoFoodie: jiji lina njaa" />
+    <meta property="og:description" content="Vyakula vya Kiafrika kutoka Kijitonyama hadi mlangoni kwako, Dar es Salaam." />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%230B1B33'/%3E%3Cg transform='translate(48 20)'%3E%3Ccircle cx='54' cy='110' r='35.500' fill='none' stroke='%23F58220' stroke-width='29'/%3E%3Cpath d='M0 14H6.500V55H11V0H17.500V55H22V20H29V160H0Z' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        "name": "BongoFoodie",
+        "servesCuisine": ["Tanzanian", "Swahili", "African"],
+        "telephone": "+255790942616",
+        "openingHours": "Mo-Su 08:00-22:00",
+        "acceptsReservations": false,
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Kijitonyama, Kinondoni",
+          "addressLocality": "Dar es Salaam",
+          "addressCountry": "TZ"
+        }
+      }
+    </script>
+    <script>
+      // The loader wears the colour of the hour in Dar es Salaam (UTC+3).
+      (function () {
+        var q = new URLSearchParams(location.search).get("saa"), h = new Date(Date.now() + 108e5).getUTCHours();
+        if (q && +q >= 0 && +q < 24) h = Math.floor(+q);
+        document.documentElement.dataset.phase = h >= 5 && h < 11 ? "asubuhi" : h >= 11 && h < 16 ? "mchana" : h >= 16 && h < 19 ? "jioni" : "usiku";
+      })();
+    </script>
+    <style>
+      html { background: #ddf3f1; }
+      body { margin: 0; }
+      #boot { --bg: #a9dddd; --fg: #0b1b33; --far: #8bcbcf; position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); color: var(--fg); overflow: hidden; }
+      [data-phase="mchana"] #boot { --bg: #bdefea; --far: #8fdad8; }
+      [data-phase="jioni"] #boot { --bg: #7a2a4a; --fg: #fff; --far: #96395a; }
+      [data-phase="usiku"] #boot { --bg: #0b1b33; --fg: #fff; --far: #18335a; }
+      #boot svg { width: min(74vw, 47rem); height: auto; overflow: visible; margin-bottom: 9vh; }
+      #boot .o circle { fill: none; stroke-width: 29; }
+      #boot .o .t { stroke: var(--fg); opacity: 0.14; animation: wait 1.5s ease-in-out infinite; }
+      #boot .o .c { stroke-dasharray: 100 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-box: fill-box; transform-origin: center; transition: stroke-dashoffset 0.55s cubic-bezier(0.5, 0, 0.15, 1); }
+      #boot .o:nth-of-type(2) .t { animation-delay: 0.18s; }
+      #boot .o:nth-of-type(3) .t { animation-delay: 0.36s; }
+      #boot .o:nth-of-type(4) .t { animation-delay: 0.54s; }
+      #boot[data-step="1"] .o1 .c, #boot[data-step="2"] .o1 .c, #boot[data-step="2"] .o2 .c, #boot[data-step="3"] .o1 .c, #boot[data-step="3"] .o2 .c, #boot[data-step="3"] .o3 .c, #boot[data-step="4"] .c { stroke-dashoffset: 0; }
+      #boot .town { position: absolute; inset: auto 0 0; height: 24vh; display: flex; align-items: flex-end; }
+      #boot .town i { flex: 1 1 0; height: calc(var(--h) * 1%); background: var(--far); transform: scaleY(0.05); transform-origin: bottom; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); transition-delay: calc(var(--d) * 14ms); }
+      #boot[data-step="1"] .town i { transform: scaleY(0.24); }
+      #boot[data-step="2"] .town i { transform: scaleY(0.5); }
+      #boot[data-step="3"] .town i { transform: scaleY(0.78); }
+      #boot[data-step="4"] .town i { transform: none; }
+      #boot.sky { opacity: 0; pointer-events: none; transition: opacity 0.45s linear; }
+      #boot.iris { clip-path: circle(0 at var(--x) var(--y)); pointer-events: none; transition: clip-path 0.75s cubic-bezier(0.7, 0, 0.2, 1); }
+      @keyframes wait { 50% { opacity: 0.34; } }
+      @media (prefers-reduced-motion: reduce) { #boot *, #boot { animation: none !important; transition: none !important; } }
+    </style>
+  <body>
+    <div id="boot" role="status" aria-label="BongoFoodie inafunguka">
+      <svg viewBox="0 0 1065 222" aria-hidden="true">
+        <g class="o o1"><circle class="t" cx="159" cy="110" r="35.500" /><circle class="c" cx="159" cy="110" r="35.500" pathLength="100" stroke="#FFC233" /></g>
+        <g class="o o2"><circle class="t" cx="474" cy="110" r="35.500" /><circle class="c" cx="474" cy="110" r="35.500" pathLength="100" stroke="#F58220" /></g>
+        <g class="o o3"><circle class="t" cx="650" cy="110" r="35.500" /><circle class="c" cx="650" cy="110" r="35.500" pathLength="100" stroke="#D8412F" /></g>
+        <g class="o o4"><circle class="t" cx="759" cy="110" r="35.500" /><circle class="c" cx="759" cy="110" r="35.500" pathLength="100" stroke="#5FA8D3" /></g>
+        <g fill="none" stroke="currentColor" stroke-width="29">
+          <circle cx="50" cy="110" r="35.500" /><path d="M232.500 160V60M232.500 104A29.500 29.500 0 0 1 291.500 104V160" /><circle cx="365" cy="110" r="35.500" /><path d="M400.500 60V170A35.500 35.500 0 0 1 337 191" /><path d="M599 14.500H595A33 33 0 0 0 562 47.500V160" /><circle cx="868" cy="110" r="35.500" /><path d="M1041.500 133.600A35.500 35.500 0 1 1 1050.500 110" />
+        </g>
+        <g fill="currentColor">
+          <path d="M0 14H4.700V54.300A1.700 1.700 0 0 0 8.100 54.300V0H12.800V54.300A1.700 1.700 0 0 0 16.200 54.300V24H20.900V54.300A1.700 1.700 0 0 0 24.300 54.300V7H29V160H0Z" /><path d="M533 60H599V85H533Z" /><path d="M889 160V34C889 14 901 0 918 0V160Z" /><path d="M927 60H956V160H927Z" /><path d="M987 100H1065V121H987Z" />
+        </g>
+        <circle cx="941.500" cy="27" r="19" fill="#F58220" />
+      </svg>
+      <div class="town" aria-hidden="true"></div>
+      <script>
+        // A sketch of the waterfront: the PSPF twins and the TPA tower stand on the left third.
+        document.querySelector("#boot .town").innerHTML = [9, 13, 8, 17, 24, 15, 30, 22, 26, 18, 71, 73, 28, 66, 70, 20, 78, 78, 30, 24, 41, 36, 22, 48, 44, 29, 57, 33, 25, 52, 50, 31, 38, 21, 45, 27, 19, 34, 23, 40, 37, 18, 26, 15, 21, 12, 16, 9, 12, 7].map(function (h, i) { return '<i style="--h:' + h + ";--d:" + (i % 13) + '"></i>'; }).join("");
+      </script>
+    </div>
+    <div id="root"></div>
+    <noscript>
+      <p style="position: fixed; inset: auto 0 0; z-index: 101; margin: 0; padding: 1rem; background: #0b1b33; color: #fff">
+        BongoFoodie inahitaji JavaScript. Unaweza kuagiza kwa simu au WhatsApp: +255 790 942 616.
+      </p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  <!-- Bundles are injected before this closing tag, so the loader above paints while they download. -->
+  </head>
+  </body>
+</html>

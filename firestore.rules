@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function keysOnly(data, keys) {
+      return data.keys().hasOnly(keys) && data.keys().hasAll(keys);
+    }
+
+    /* Gmail accounts that may run the kitchen. Keep in step with src/lib/staff.ts. */
+    function staff() {
+      return request.auth != null && request.auth.token.email in [
+        'davidbyanmwijage@gmail.com',
+        'mwijaydavie@gmail.com'
+      ];
+    }
+
+    /* ---------- orders: the public order book, with no personal details ---------- */
+
+    function validOrder(orderId, d) {
+      return keysOnly(d, ['id', 'createdAt', 'lines', 'totals', 'promo', 'areaId', 'slot', 'pay', 'sentAt', 'receivedAt', 'cancelledAt'])
+        && d.id == orderId
+        && d.createdAt is number && d.createdAt > 1700000000000 && d.createdAt < 4102444800000
+        && d.lines is list && d.lines.size() > 0 && d.lines.size() <= 50
+        && d.totals is map
+        && keysOnly(d.totals, ['subtotal', 'delivery', 'discount', 'total', 'count'])
+        && d.totals.subtotal >= 0 && d.totals.delivery >= 0 && d.totals.discount >= 0 && d.totals.total >= 0
+        && d.totals.count >= 1 && d.totals.count <= 1000
+        && d.totals.total == d.totals.subtotal + d.totals.delivery - d.totals.discount
+        && d.promo is string && d.promo.size() <= 40
+        && d.areaId is string && d.areaId.size() > 0 && d.areaId.size() <= 40
+        && (d.slot == null || (d.slot is number && d.slot > 0))
+        && (d.pay == 'cash' || d.pay == 'lipa')
+        && d.sentAt == null && d.receivedAt == null && d.cancelledAt == null;
+    }
+
+    /* Each status stamp can be set once and never changed, so customers can still send, receive or cancel by order id. */
+    function validStampUpdate(before, after) {
+      return before.cancelledAt == null
+        && after.diff(before).affectedKeys().hasOnly(['sentAt', 'receivedAt', 'cancelledAt'])
+        && after.diff(before).affectedKeys().size() > 0
+        && (after.sentAt == before.sentAt || (before.sentAt == null && after.sentAt is number && after.sentAt > 0))
+        && (after.receivedAt == before.receivedAt || (before.receivedAt == null && after.receivedAt is number && after.receivedAt > 0))
+        && (after.cancelledAt == before.cancelledAt || (before.cancelledAt == null && after.cancelledAt is number && after.cancelledAt > 0));
+    }
+
+    match /orders/{orderId} {
+      allow get: if true;
+      /* The whole order book is for signed-in kitchen accounts only. */
+      allow list: if staff();
+      allow create: if validOrder(orderId, request.resource.data);
+      allow update: if validStampUpdate(resource.data, request.resource.data);
+      allow delete: if false;
+
+      /* ---------- chat under each order: customers write freely, the kitchen side needs a staff login ---------- */
+
+      function validMessage(d) {
+        return keysOnly(d, ['from', 'text', 'at'])
+          && (d.from == 'customer' || d.from == 'kitchen')
+          && d.text is string && d.text.size() > 0 && d.text.size() <= 400
+          && d.at is number && d.at > 1700000000000 && d.at < 4102444800000;
+      }
+
+      match /messages/{msgId} {
+        allow read: if true;
+        allow create: if validMessage(request.resource.data)
+          && (request.resource.data.from == 'customer'
+            ? exists(/databases/$(database)/documents/orders/$(orderId))
+            : staff());
+        allow update, delete: if false;
+      }
+    }
+
+    /* ---------- order contacts: name, phone and landmark, kept apart from the order ---------- */
+
+    function validContact(orderId, d) {
+      return keysOnly(d, ['name', 'phone', 'landmark'])
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 100
+        && d.phone is string && d.phone.matches('[+]255[67][0-9]{8}')
+        && d.landmark is string && d.landmark.size() >= 6 && d.landmark.size() <= 300
+        && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.id == orderId;
+    }
+
+    match /orderContacts/{orderId} {
+      allow get: if true;
+      allow list: if staff();
+      allow create: if validContact(orderId, request.resource.data);
+      allow update, delete: if false;
+    }
+
+    /* ---------- shop settings and menu edits: read by everyone, changed only by signed-in staff ---------- */
+
+    function validShop(d) {
+      return keysOnly(d, ['deliveryFee', 'promoCode', 'promoOff', 'openHour', 'closeHour', 'phone', 'phoneLabel', 'whatsapp', 'email', 'kitchen', 'tills'])
+        && d.deliveryFee is number && d.deliveryFee >= 0 && d.deliveryFee <= 1000000
+        && d.promoOff is number && d.promoOff >= 0 && d.promoOff <= 1000000
+        && d.openHour is number && d.openHour >= 0 && d.openHour < 24
+        && d.closeHour is number && d.closeHour > 0 && d.closeHour <= 24
+        && d.promoCode is string && d.promoCode.size() <= 40
+        && d.phone is string && d.phone.size() <= 30
+        && d.phoneLabel is string && d.phoneLabel.size() <= 40
+        && d.whatsapp is string && d.whatsapp.size() <= 30
+        && d.email is string && d.email.size() <= 120
+        && d.kitchen is string && d.kitchen.size() <= 200
+        && d.tills is map
+        && keysOnly(d.tills, ['mpesa', 'tigo', 'airtel', 'halo'])
+        && d.tills.mpesa is string && d.tills.mpesa.size() <= 40
+        && d.tills.tigo is string && d.tills.tigo.size() <= 40
+        && d.tills.airtel is string && d.tills.airtel.size() <= 40
+        && d.tills.halo is string && d.tills.halo.size() <= 40;
+    }
+
+    function validMenu(d) {
+      return keysOnly(d, ['overrides', 'custom', 'hidden', 'disabledAreas'])
+        && d.overrides is map && d.overrides.size() <= 200
+        && d.custom is list && d.custom.size() <= 100
+        && d.hidden is list && d.hidden.size() <= 500
+        && d.disabledAreas is list && d.disabledAreas.size() <= 500;
+    }
+
+    match /config/shop {
+      allow read: if true;
+      allow create, update: if staff() && validShop(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /config/menu {
+      allow read: if true;
+      allow create, update: if staff() && validMenu(request.resource.data);
+      allow delete: if false;
+    }
+
+    /* ---------- dish photos: one document each, so the menu stays small ---------- */
+
+    function validDishImage(dishId, d) {
+      return dishId.size() <= 60
+        && keysOnly(d, ['image'])
+        && d.image is string && d.image.size() <= 900000
+        && d.image.matches('data:image/.*');
+    }
+
+    match /dishImages/{dishId} {
+      allow read: if true;
+      allow create, update: if staff() && validDishImage(dishId, request.resource.data);
+      allow delete: if staff();
+    }
+
+    /* Anything not named above stays shut. */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
