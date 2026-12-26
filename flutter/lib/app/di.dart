@@ -59,7 +59,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
 }
 
 final settingsProvider =
-    StateNotifierProvider<SettingsNotifier, SettingsState>(SettingsNotifier.new);
+    StateNotifierProvider<SettingsNotifier, SettingsState>((_) => SettingsNotifier());
 final stringsProvider = Provider<S>((ref) => S(ref.watch(settingsProvider).sw));
 
 /// ── Live Swahili clock (ticks every 20s; period auto-switches hero) ─────────
@@ -156,7 +156,7 @@ class CartNotifier extends StateNotifier<List<CartItem>> {
   }
 }
 
-final cartProvider = StateNotifierProvider<CartNotifier, List<CartItem>>(CartNotifier.new);
+final cartProvider = StateNotifierProvider<CartNotifier, List<CartItem>>((_) => CartNotifier());
 final cartCountProvider = Provider<int>((ref) =>
     ref.watch(cartProvider).fold(0, (n, e) => n + e.qty));
 
@@ -208,7 +208,7 @@ class FavoritesNotifier extends StateNotifier<Set<String>> {
 }
 
 final favoritesProvider =
-    StateNotifierProvider<FavoritesNotifier, Set<String>>(FavoritesNotifier.new);
+    StateNotifierProvider<FavoritesNotifier, Set<String>>((_) => FavoritesNotifier());
 
 /// ── Orders (Hive cache; live stamps via OrderRepository) ────────────────────
 class OrdersNotifier extends StateNotifier<List<AppOrder>> {
@@ -223,7 +223,7 @@ class OrdersNotifier extends StateNotifier<List<AppOrder>> {
   }
 }
 
-final ordersProvider = StateNotifierProvider<OrdersNotifier, List<AppOrder>>(OrdersNotifier.new);
+final ordersProvider = StateNotifierProvider<OrdersNotifier, List<AppOrder>>((_) => OrdersNotifier());
 
 /// ── Checkout draft ──────────────────────────────────────────────────────────
 class CheckoutDraft {

@@ -43,23 +43,23 @@ final router = GoRouter(
     ShellRoute(
       builder: (_, __, child) => ShellScreen(child: child),
       routes: [
-        GoRoute(path: '/home', pageBuilder: (s, _) => _fade(s, const HomeScreen())),
-        GoRoute(path: '/menu', pageBuilder: (s, _) => _fade(s, const MenuScreen())),
-        GoRoute(path: '/favorites', pageBuilder: (s, _) => _fade(s, const FavoritesScreen())),
-        GoRoute(path: '/profile', pageBuilder: (s, _) => _fade(s, const ProfileScreen())),
+        GoRoute(path: '/home', pageBuilder: (_, s) => _fade(s, const HomeScreen())),
+        GoRoute(path: '/menu', pageBuilder: (_, s) => _fade(s, const MenuScreen())),
+        GoRoute(path: '/favorites', pageBuilder: (_, s) => _fade(s, const FavoritesScreen())),
+        GoRoute(path: '/profile', pageBuilder: (_, s) => _fade(s, const ProfileScreen())),
       ],
     ),
-    GoRoute(path: '/dish/:id', pageBuilder: (s, _) =>
+    GoRoute(path: '/dish/:id', pageBuilder: (_, s) =>
         _slideUp(s, DishDetailScreen(dishId: s.pathParameters['id']!))),
-    GoRoute(path: '/cart', pageBuilder: (s, _) => _slideUp(s, const CartScreen())),
-    GoRoute(path: '/checkout', pageBuilder: (s, _) => _slideUp(s, const CheckoutScreen())),
-    GoRoute(path: '/orders', pageBuilder: (s, _) => _slideUp(s, const OrdersScreen())),
-    GoRoute(path: '/tracking/:id', pageBuilder: (s, _) =>
+    GoRoute(path: '/cart', pageBuilder: (_, s) => _slideUp(s, const CartScreen())),
+    GoRoute(path: '/checkout', pageBuilder: (_, s) => _slideUp(s, const CheckoutScreen())),
+    GoRoute(path: '/orders', pageBuilder: (_, s) => _slideUp(s, const OrdersScreen())),
+    GoRoute(path: '/tracking/:id', pageBuilder: (_, s) =>
         _slideUp(s, TrackingScreen(orderId: s.pathParameters['id']!))),
-    GoRoute(path: '/chefs', pageBuilder: (s, _) => _slideUp(s, const ChefsScreen())),
-    GoRoute(path: '/chef/:id', pageBuilder: (s, _) =>
+    GoRoute(path: '/chefs', pageBuilder: (_, s) => _slideUp(s, const ChefsScreen())),
+    GoRoute(path: '/chef/:id', pageBuilder: (_, s) =>
         _slideUp(s, ChefProfileScreen(chefId: s.pathParameters['id']!))),
-    GoRoute(path: '/story', pageBuilder: (s, _) => _slideUp(s, const StoryScreen())),
-    GoRoute(path: '/help', pageBuilder: (s, _) => _slideUp(s, const HelpScreen())),
+    GoRoute(path: '/story', pageBuilder: (_, s) => _slideUp(s, const StoryScreen())),
+    GoRoute(path: '/help', pageBuilder: (_, s) => _slideUp(s, const HelpScreen())),
   ],
 );
