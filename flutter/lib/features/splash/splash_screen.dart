@@ -27,7 +27,7 @@ class _SplashScreenState extends State<SplashScreen>
       ..repeat();
     _steam = AnimationController(vsync: this, duration: const Duration(seconds: 2))
       ..repeat();
-    Future<void>.delayed(const Duration(seconds: 3), () {
+    Future<void>.delayed(const Duration(milliseconds: 2500), () {
       if (mounted) context.go(LocalStore.onboarded ? '/home' : '/onboarding');
     });
   }

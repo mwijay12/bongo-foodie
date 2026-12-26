@@ -50,7 +50,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               ElevatedButton(onPressed: () => context.go('/menu'), child: Text(s.openMenu)),
             ]))
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 104),
               children: [
                 for (final it in items) _CartRow(item: it),
                 const SizedBox(height: 16),

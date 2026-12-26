@@ -32,7 +32,7 @@ class OrdersScreen extends ConsumerWidget {
               ElevatedButton(onPressed: () => context.go('/menu'), child: Text(s.openMenu)),
             ]))
           : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 104),
               itemCount: orders.length,
               itemBuilder: (_, i) => _OrderCard(order: orders[i], index: i),
             ),

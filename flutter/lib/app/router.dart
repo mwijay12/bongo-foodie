@@ -49,12 +49,12 @@ final router = GoRouter(
         GoRoute(path: '/mpishi', pageBuilder: (_, s) => _fade(s, const MpishiScreen())),
         GoRoute(path: '/orders', pageBuilder: (_, s) => _fade(s, const OrdersScreen())),
         GoRoute(path: '/cart', pageBuilder: (_, s) => _fade(s, const CartScreen())),
-        GoRoute(path: '/profile', pageBuilder: (_, s) => _fade(s, const ProfileScreen())),
       ],
     ),
     GoRoute(path: '/dish/:id', pageBuilder: (_, s) =>
         _slideUp(s, DishDetailScreen(dishId: s.pathParameters['id']!))),
     GoRoute(path: '/favorites', pageBuilder: (_, s) => _slideUp(s, const FavoritesScreen())),
+    GoRoute(path: '/profile', pageBuilder: (_, s) => _slideUp(s, const ProfileScreen())),
     GoRoute(path: '/checkout', pageBuilder: (_, s) => _slideUp(s, const CheckoutScreen())),
     GoRoute(path: '/tracking/:id', pageBuilder: (_, s) =>
         _slideUp(s, TrackingScreen(orderId: s.pathParameters['id']!))),

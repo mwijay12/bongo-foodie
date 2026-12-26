@@ -26,3 +26,5 @@ flutter/android/
 flutter/ios/
 flutter/bongo-foodie.apk
 flutter/BongoFoodie.ipa
+flutter/signing/key.properties
+flutter/signing/*.pem

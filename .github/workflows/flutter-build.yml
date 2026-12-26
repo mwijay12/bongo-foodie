@@ -44,6 +44,18 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Setup stable release signing (optional secret)
+        working-directory: flutter
+        env:
+          BF_KEYSTORE_PASSWORD: ${{ secrets.BF_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$BF_KEYSTORE_PASSWORD" ]; then
+            printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=bongofoodie\nstoreFile=../../signing/bongofoodie.p12\n' "$BF_KEYSTORE_PASSWORD" "$BF_KEYSTORE_PASSWORD" > signing/key.properties
+            echo "Stable signing ON (flutter/signing/bongofoodie.p12)"
+          else
+            echo "No BF_KEYSTORE_PASSWORD secret yet — debug signing (see FIREBASE.md)"
+          fi
+
       - name: Generate native Android scaffold + icons + permissions
         working-directory: flutter
         run: |

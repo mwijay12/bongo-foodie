@@ -56,12 +56,12 @@ class _DishDetailScreenState extends ConsumerState<DishDetailScreen> {
         CustomScrollView(slivers: [
           SliverAppBar(
             expandedHeight: 320, pinned: true,
-            backgroundColor: AppColors.cream,
-            leading: _circleBtn(Icons.close_rounded, () => context.pop()),
+            backgroundColor: AppColors.sky,
+            leading: _circleBtn(Icons.arrow_back_rounded, () => context.pop()),
             actions: [
-              _circleBtn(Icons.share_rounded, () async {
+              _circleBtn(Icons.chat_rounded, () async {
                 await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(dish.name)}'));
-              }),
+              }, bg: const Color(0xFF22C55E), iconColor: Colors.white),
               FavButton(dishId: dish.id),
               const SizedBox(width: 8),
             ],
@@ -69,6 +69,11 @@ class _DishDetailScreenState extends ConsumerState<DishDetailScreen> {
               background: Stack(children: [
                 Hero(tag: 'dish-${dish.id}',
                   child: DishImage(dish: dish, width: double.infinity, height: 320)),
+                // Top scrim so buttons/status icons stay readable on light photos
+                Positioned(top: 0, left: 0, right: 0, height: 96,
+                  child: DecoratedBox(decoration: BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                      colors: [AppColors.navy.withValues(alpha: 0.35), Colors.transparent])))),
                 // Floating orange price chip
                 Positioned(
                   bottom: 14, left: 20,
@@ -86,7 +91,8 @@ class _DishDetailScreenState extends ConsumerState<DishDetailScreen> {
           SliverToBoxAdapter(child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 130),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(dish.nameFor(settings.sw), style: displayStyle(size: 32)),
+              Text(dish.nameFor(settings.sw), style: displayStyle(size: 32))
+                .animate().fadeIn(duration: 350.ms).slideY(begin: 0.08, end: 0, duration: 350.ms),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 _meta('${dish.kcal} Cal.'),
@@ -198,12 +204,14 @@ class _DishDetailScreenState extends ConsumerState<DishDetailScreen> {
     );
   }
 
-  Widget _circleBtn(IconData icon, VoidCallback fn) => GestureDetector(
+  Widget _circleBtn(IconData icon, VoidCallback fn,
+          {Color bg = Colors.white, Color iconColor = AppColors.navy}) =>
+      GestureDetector(
         onTap: fn,
         child: Container(
           width: 40, height: 40, margin: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [cardShadow()]),
-          child: Icon(icon, size: 20)),
+          decoration: BoxDecoration(color: bg, shape: BoxShape.circle, boxShadow: [cardShadow()]),
+          child: Icon(icon, size: 20, color: iconColor)),
       );
 
   Widget _meta(String t) => Container(
