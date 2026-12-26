@@ -155,6 +155,8 @@ vec3 shade(vec2 uv, vec2 p, float t) {
   return palette(y);
 }
 
+out vec4 fragColor;
+
 void main() {
   vec2 fragCoord = FlutterFragCoord().xy;
   vec2 uv = fragCoord / u_resolution.xy;
