@@ -189,3 +189,11 @@ vercel.json            Mipangilio ya Vercel (ikiwemo maxDuration ya API)
 </div>
 
 <p align="center"><sub>Vyakula vya Kiafrika, kutoka Kijitonyama hadi mlangoni kwako. · Simu / WhatsApp <a href="https://wa.me/255790942616">+255 790 942 616</a></sub></p>
+
+## 📱 Flutter App (Android/iOS)
+
+App ya simu ya Bongo Foodie ipo kwenye folda [`flutter/`](flutter/README.md) — Flutter + Firebase
+**project ile ile** (`bongofoodie`), Riverpod, go_router, Hive, na Saa ya Kiswahili.
+Inashiriki oda, menyu na mipangilio na web app hii (Firestore moja). Angalia
+[`flutter/FIREBASE.md`](flutter/FIREBASE.md) kuunganisha Firebase, na
+[`flutter/README.md`](flutter/README.md) kuendesha.

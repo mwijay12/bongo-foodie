@@ -1,0 +1,872 @@
+{
+ "dishes": [
+  {
+   "id": "samaki",
+   "name": "Samaki wa kupaka",
+   "nameEn": "Fish in coconut sauce",
+   "storyLine": "Samaki aliyechomwa na kupakwa mchuzi wa tui la nazi.",
+   "description": "Samaki aliyechomwa na kupakwa mchuzi wa tui la nazi wenye manjano, kitunguu saumu na ukwaju.",
+   "ingredients": [
+    "samaki",
+    "tui la nazi",
+    "manjano",
+    "kitunguu saumu",
+    "embe",
+    "ukwaju"
+   ],
+   "price": 15000,
+   "image": "assets/plates/samaki.webp",
+   "periods": [
+    "jioni",
+    "mchana"
+   ],
+   "category": "mchuzi",
+   "chefId": "neema",
+   "rating": 4.8,
+   "kcal": 690,
+   "prepMinutes": 25,
+   "spice": 2,
+   "variations": [],
+   "extras": [
+    "ndimu",
+    "ugali",
+    "chapati",
+    "stoney"
+   ],
+   "isPopular": true,
+   "allergens": [
+    "samaki",
+    "nazi"
+   ]
+  },
+  {
+   "id": "nyama",
+   "name": "Nyama choma na ugali",
+   "nameEn": "Grilled beef & ugali",
+   "storyLine": "Nyama ya mkaa, ugali na mchicha wa nazi.",
+   "description": "Nyama ya ng'ombe iliyochomwa kwa mkaa, ikitolewa na ugali, mchicha wa nazi na kachumbari.",
+   "ingredients": [
+    "nyama ya ng'ombe",
+    "unga wa mahindi",
+    "mchicha",
+    "tui la nazi",
+    "nyanya",
+    "vitunguu",
+    "tangawizi",
+    "ndimu"
+   ],
+   "price": 13500,
+   "image": "assets/plates/nyama.webp",
+   "periods": [
+    "usiku",
+    "jioni"
+   ],
+   "category": "choma",
+   "chefId": "juma",
+   "rating": 4.8,
+   "kcal": 780,
+   "prepMinutes": 25,
+   "spice": 2,
+   "variations": [],
+   "extras": [
+    "kachumbari",
+    "pilipili",
+    "ndimu",
+    "ugali",
+    "stoney"
+   ],
+   "isPopular": true,
+   "allergens": [
+    "nazi"
+   ]
+  },
+  {
+   "id": "pilau",
+   "name": "Pilau ya Zanzibar",
+   "nameEn": "Zanzibar beef pilau",
+   "storyLine": "Wali wa basmati, iliki na karafuu — kengele ya mchana.",
+   "description": "Wali wa basmati uliopikwa na nyama ya ng'ombe, vitunguu, iliki na karafuu, ukitolewa na kachumbari.",
+   "ingredients": [
+    "mchele wa basmati",
+    "nyama ya ng'ombe",
+    "vitunguu",
+    "iliki",
+    "karafuu",
+    "nyanya"
+   ],
+   "price": 10000,
+   "image": "assets/plates/pilau.webp",
+   "periods": [
+    "mchana",
+    "jioni"
+   ],
+   "category": "wali",
+   "chefId": "asha",
+   "rating": 4.9,
+   "kcal": 640,
+   "prepMinutes": 20,
+   "spice": 3,
+   "variations": [
+    {
+     "label": "Ndege",
+     "price": 8000
+    },
+    {
+     "label": "Wastani",
+     "price": 10000
+    },
+    {
+     "label": "Kubwa",
+     "price": 12000
+    }
+   ],
+   "extras": [
+    "kachumbari",
+    "pilipili",
+    "parachichi",
+    "stoney"
+   ],
+   "isPopular": true,
+   "allergens": []
+  },
+  {
+   "id": "mishkaki",
+   "name": "Mishkaki ya ng'ombe",
+   "nameEn": "Beef mishkaki skewers",
+   "storyLine": "Vijiti vya mkaa, papai na tangawizi.",
+   "description": "Mishkaki iliyolowekwa kwenye papai, tangawizi, kitunguu saumu na pilipili manga, kisha kuchomwa kwa mkaa.",
+   "ingredients": [
+    "nyama ya ng'ombe",
+    "papai",
+    "tangawizi",
+    "kitunguu saumu",
+    "pilipili manga"
+   ],
+   "price": 7500,
+   "image": "assets/plates/mishkaki.webp",
+   "periods": [
+    "jioni",
+    "usiku"
+   ],
+   "category": "choma",
+   "chefId": "juma",
+   "rating": 4.7,
+   "kcal": 460,
+   "prepMinutes": 15,
+   "spice": 3,
+   "variations": [],
+   "extras": [
+    "kachumbari",
+    "pilipili",
+    "ndimu",
+    "ugali",
+    "stoney"
+   ],
+   "isPopular": true,
+   "allergens": []
+  },
+  {
+   "id": "chipsi-mayai",
+   "name": "Chipsi mayai",
+   "nameEn": "Chipsi mayai",
+   "storyLine": "Omeleti ya chipsi — mfalme wa usiku.",
+   "description": "Omeleti ya chipsi na mayai, ikitolewa na kachumbari ya nyanya na vitunguu pamoja na pilipili ya ukwaju.",
+   "ingredients": [
+    "viazi",
+    "mayai",
+    "nyanya",
+    "vitunguu",
+    "ukwaju",
+    "pilipili"
+   ],
+   "price": 5500,
+   "image": "assets/plates/chipsi-mayai.webp",
+   "periods": [
+    "usiku",
+    "asubuhi"
+   ],
+   "category": "vitafunwa",
+   "chefId": "asha",
+   "rating": 4.8,
+   "kcal": 580,
+   "prepMinutes": 12,
+   "spice": 2,
+   "variations": [],
+   "extras": [
+    "kachumbari",
+    "pilipili",
+    "ndimu",
+    "stoney"
+   ],
+   "isPopular": true,
+   "allergens": [
+    "mayai"
+   ]
+  },
+  {
+   "id": "wali-nazi",
+   "name": "Wali wa nazi na maharage",
+   "nameEn": "Coconut rice & beans",
+   "storyLine": "Wali wa tui la nazi na maharage mekundu.",
+   "description": "Wali uliopikwa kwa tui la nazi, ukitolewa na maharage mekundu ya nazi.",
+   "ingredients": [
+    "mchele",
+    "tui la nazi",
+    "maharage mekundu",
+    "iliki"
+   ],
+   "price": 6000,
+   "image": "assets/plates/wali-nazi.webp",
+   "periods": [
+    "mchana",
+    "usiku"
+   ],
+   "category": "wali",
+   "chefId": "asha",
+   "rating": 4.6,
+   "kcal": 540,
+   "prepMinutes": 15,
+   "spice": 1,
+   "variations": [],
+   "extras": [
+    "kachumbari",
+    "pilipili",
+    "parachichi",
+    "stoney"
+   ],
+   "isPopular": false,
+   "allergens": [
+    "nazi"
+   ]
+  },
+  {
+   "id": "kuku-chapati",
+   "name": "Kuku wa nazi na chapati",
+   "nameEn": "Coconut chicken & chapati",
+   "storyLine": "Mchuzi wa kuku na chapati za samli.",
+   "description": "Mchuzi wa kuku wa nazi, ukitolewa na chapati mbili za tabaka zilizopakwa samli.",
+   "ingredients": [
+    "kuku",
+    "tui la nazi",
+    "unga wa ngano",
+    "samli",
+    "viungo"
+   ],
+   "price": 9500,
+   "image": "assets/plates/kuku-chapati.webp",
+   "periods": [
+    "asubuhi",
+    "mchana"
+   ],
+   "category": "mchuzi",
+   "chefId": "neema",
+   "rating": 4.7,
+   "kcal": 660,
+   "prepMinutes": 18,
+   "spice": 2,
+   "variations": [],
+   "extras": [
+    "ndimu",
+    "ugali",
+    "chapati",
+    "stoney"
+   ],
+   "isPopular": false,
+   "allergens": [
+    "ngano",
+    "maziwa",
+    "nazi"
+   ]
+  },
+  {
+   "id": "burger",
+   "name": "Baga ya nyama na pilipili",
+   "nameEn": "Bongo chilli beef burger",
+   "storyLine": "Brioche, cheddar na aioli ya pilipili.",
+   "description": "Baga ya nyama ya ng'ombe yenye cheddar, aioli ya pilipili, parachichi na vitunguu vya kukaanga kwenye mkate wa brioche.",
+   "ingredients": [
+    "nyama ya ng'ombe",
+    "cheddar",
+    "aioli",
+    "parachichi",
+    "vitunguu",
+    "mkate wa brioche"
+   ],
+   "price": 11000,
+   "image": "assets/plates/burger.webp",
+   "periods": [
+    "usiku",
+    "mchana"
+   ],
+   "category": "maalum",
+   "chefId": "neema",
+   "rating": 4.5,
+   "kcal": 740,
+   "prepMinutes": 15,
+   "spice": 3,
+   "variations": [],
+   "extras": [
+    "parachichi",
+    "pilipili",
+    "stoney"
+   ],
+   "isPopular": false,
+   "allergens": [
+    "ngano",
+    "mayai",
+    "maziwa"
+   ]
+  },
+  {
+   "id": "pizza",
+   "name": "Piza ya nyama na viungo",
+   "nameEn": "Spiced beef pizza",
+   "storyLine": "Sourdough ya tanuruni na nyama yenye viungo.",
+   "description": "Piza ya tanuruni yenye mkate wa sourdough, nyama yenye viungo, mozzarella, pilipili hoho na vitunguu vyekundu.",
+   "ingredients": [
+    "unga wa sourdough",
+    "nyama ya ng'ombe",
+    "mozzarella",
+    "pilipili hoho",
+    "vitunguu vyekundu",
+    "giligilani"
+   ],
+   "price": 16000,
+   "image": "assets/plates/pizza.webp",
+   "periods": [
+    "usiku",
+    "jioni"
+   ],
+   "category": "maalum",
+   "chefId": "neema",
+   "rating": 4.6,
+   "kcal": 860,
+   "prepMinutes": 22,
+   "spice": 2,
+   "variations": [],
+   "extras": [
+    "parachichi",
+    "pilipili",
+    "stoney"
+   ],
+   "isPopular": false,
+   "allergens": [
+    "ngano",
+    "maziwa"
+   ]
+  },
+  {
+   "id": "juisi",
+   "name": "Juisi ya pasheni na embe",
+   "nameEn": "Passion fruit & mango juice",
+   "storyLine": "Baridi, pasheni na embe zenye mnanaa.",
+   "description": "Juisi baridi ya pasheni na embe yenye mnanaa.",
+   "ingredients": [
+    "pasheni",
+    "embe",
+    "mnanaa"
+   ],
+   "price": 3500,
+   "image": "assets/plates/juisi.webp",
+   "periods": [
+    "mchana",
+    "asubuhi"
+   ],
+   "category": "vinywaji",
+   "chefId": "asha",
+   "rating": 4.7,
+   "kcal": 160,
+   "prepMinutes": 5,
+   "spice": 0,
+   "variations": [],
+   "extras": [],
+   "isPopular": false,
+   "allergens": []
+  },
+  {
+   "id": "stoney",
+   "name": "Stoney ya tangawizi",
+   "nameEn": "Stoney ginger soda",
+   "storyLine": "Soda ya tangawizi ya kunywa na chakula.",
+   "description": "Soda baridi ya tangawizi ya kunywa pamoja na chakula.",
+   "ingredients": [
+    "soda ya tangawizi"
+   ],
+   "price": 2000,
+   "image": "assets/plates/stoney.webp",
+   "periods": [
+    "usiku",
+    "jioni"
+   ],
+   "category": "vinywaji",
+   "chefId": "juma",
+   "rating": 4.4,
+   "kcal": 140,
+   "prepMinutes": 2,
+   "spice": 1,
+   "variations": [],
+   "extras": [],
+   "isPopular": false,
+   "allergens": []
+  },
+  {
+   "id": "mandazi",
+   "name": "Mandazi ya Nazi",
+   "nameEn": "Coconut doughnuts",
+   "storyLine": "Harufu ya mandazi inamsha miji.",
+   "description": "Mandazi laini yaliyopikwa kwa tui la nazi, yenye iliki na sukari kidogo.",
+   "ingredients": [
+    "unga wa ngano",
+    "tui la nazi",
+    "iliki",
+    "sukari",
+    "mafuta"
+   ],
+   "price": 1500,
+   "image": "assets/plates/kuku-chapati.webp",
+   "periods": [
+    "asubuhi"
+   ],
+   "category": "vitafunwa",
+   "chefId": "asha",
+   "rating": 4.8,
+   "kcal": 320,
+   "prepMinutes": 10,
+   "spice": 0,
+   "variations": [],
+   "extras": [],
+   "isPopular": true,
+   "allergens": [
+    "ngano",
+    "nazi"
+   ]
+  },
+  {
+   "id": "chapati-mayai",
+   "name": "Chapati Mayai",
+   "nameEn": "Chapati with egg",
+   "storyLine": "Chapati ya tabaka na mayai ya asubuhi.",
+   "description": "Chapati iliyokunjwa na mayai, ikitolewa na kachumbari.",
+   "ingredients": [
+    "unga wa ngano",
+    "mayai",
+    "samli",
+    "nyanya",
+    "vitunguu"
+   ],
+   "price": 3000,
+   "image": "assets/plates/kuku-chapati.webp",
+   "periods": [
+    "asubuhi"
+   ],
+   "category": "vitafunwa",
+   "chefId": "asha",
+   "rating": 4.7,
+   "kcal": 410,
+   "prepMinutes": 12,
+   "spice": 1,
+   "variations": [],
+   "extras": [
+    "kachumbari",
+    "pilipili"
+   ],
+   "isPopular": false,
+   "allergens": [
+    "ngano",
+    "mayai",
+    "maziwa"
+   ]
+  },
+  {
+   "id": "chai-vitumbua",
+   "name": "Chai ya Tangawizi + Vitumbua",
+   "nameEn": "Ginger tea & vitumbua",
+   "storyLine": "Chai ya tangawizi na vitumbua vya mchele.",
+   "description": "Chai ya tangawizi yenye maziwa, ikitolewa na vitumbua vya mchele vilivyokaangwa.",
+   "ingredients": [
+    "chai",
+    "tangawizi",
+    "maziwa",
+    "mchele",
+    "mafuta"
+   ],
+   "price": 2500,
+   "image": "assets/plates/juisi.webp",
+   "periods": [
+    "asubuhi"
+   ],
+   "category": "vinywaji",
+   "chefId": "asha",
+   "rating": 4.6,
+   "kcal": 210,
+   "prepMinutes": 8,
+   "spice": 1,
+   "variations": [],
+   "extras": [],
+   "isPopular": false,
+   "allergens": [
+    "maziwa"
+   ]
+  },
+  {
+   "id": "uji-wimbi",
+   "name": "Uji wa Wimbi",
+   "nameEn": "Millet porridge",
+   "storyLine": "Uji wa wimbi wa asubuhi.",
+   "description": "Uji wa wimbi wenye maziwa na sukari, unaotolewa moto.",
+   "ingredients": [
+    "wimbi",
+    "maziwa",
+    "sukari"
+   ],
+   "price": 1500,
+   "image": "assets/plates/juisi.webp",
+   "periods": [
+    "asubuhi"
+   ],
+   "category": "vinywaji",
+   "chefId": "asha",
+   "rating": 4.5,
+   "kcal": 180,
+   "prepMinutes": 10,
+   "spice": 0,
+   "variations": [],
+   "extras": [],
+   "isPopular": false,
+   "allergens": [
+    "maziwa"
+   ]
+  },
+  {
+   "id": "biryani",
+   "name": "Biryani ya Kuku",
+   "nameEn": "Chicken biryani",
+   "storyLine": "Biryani ya kuku yenye viungo vya Kariakoo.",
+   "description": "Wali wa biryani na kuku wenye viungo, ukitolewa na kachumbari na raita.",
+   "ingredients": [
+    "mchele wa basmati",
+    "kuku",
+    "vitunguu",
+    "iliki",
+    "karafuu",
+    "yogurt"
+   ],
+   "price": 12000,
+   "image": "assets/plates/pilau.webp",
+   "periods": [
+    "mchana"
+   ],
+   "category": "wali",
+   "chefId": "asha",
+   "rating": 4.9,
+   "kcal": 720,
+   "prepMinutes": 25,
+   "spice": 3,
+   "variations": [
+    {
+     "label": "Ndege",
+     "price": 9000
+    },
+    {
+     "label": "Wastani",
+     "price": 12000
+    },
+    {
+     "label": "Kubwa",
+     "price": 15000
+    }
+   ],
+   "extras": [
+    "kachumbari",
+    "pilipili",
+    "parachichi"
+   ],
+   "isPopular": true,
+   "allergens": [
+    "maziwa"
+   ]
+  },
+  {
+   "id": "wali-samaki",
+   "name": "Wali wa Nazi na Samaki",
+   "nameEn": "Coconut rice & fish",
+   "storyLine": "Wali wa nazi na samaki wa kupaka.",
+   "description": "Wali wa nazi ukitolewa na samaki wa kupaka na mboga za msimu.",
+   "ingredients": [
+    "mchele",
+    "tui la nazi",
+    "samaki",
+    "mboga",
+    "ndimu"
+   ],
+   "price": 9500,
+   "image": "assets/plates/samaki.webp",
+   "periods": [
+    "mchana"
+   ],
+   "category": "mchuzi",
+   "chefId": "neema",
+   "rating": 4.7,
+   "kcal": 610,
+   "prepMinutes": 22,
+   "spice": 2,
+   "variations": [],
+   "extras": [
+    "ndimu",
+    "ugali",
+    "chapati"
+   ],
+   "isPopular": false,
+   "allergens": [
+    "samaki",
+    "nazi"
+   ]
+  },
+  {
+   "id": "maharage",
+   "name": "Maharage ya Nazi",
+   "nameEn": "Beans in coconut",
+   "storyLine": "Maharage mekundu ya nazi.",
+   "description": "Maharage mekundu yaliyopikwa kwa tui la nazi na viungo.",
+   "ingredients": [
+    "maharage mekundu",
+    "tui la nazi",
+    "vitunguu",
+    "iliki"
+   ],
+   "price": 6000,
+   "image": "assets/plates/wali-nazi.webp",
+   "periods": [
+    "mchana"
+   ],
+   "category": "wali",
+   "chefId": "asha",
+   "rating": 4.6,
+   "kcal": 480,
+   "prepMinutes": 18,
+   "spice": 1,
+   "variations": [],
+   "extras": [
+    "kachumbari",
+    "pilipili"
+   ],
+   "isPopular": false,
+   "allergens": [
+    "nazi"
+   ]
+  },
+  {
+   "id": "nyama-mbuzi",
+   "name": "Nyama Choma ya Mbuzi",
+   "nameEn": "Grilled goat",
+   "storyLine": "Mbuzi wa mkaa — ladha ya jioni.",
+   "description": "Nyama ya mbuzi iliyochomwa kwa mkaa, ikitolewa na ugali na kachumbari.",
+   "ingredients": [
+    "nyama ya mbuzi",
+    "ugali",
+    "kachumbari",
+    "ndimu",
+    "pilipili"
+   ],
+   "price": 15000,
+   "image": "assets/plates/nyama.webp",
+   "periods": [
+    "jioni"
+   ],
+   "category": "choma",
+   "chefId": "juma",
+   "rating": 4.8,
+   "kcal": 760,
+   "prepMinutes": 30,
+   "spice": 2,
+   "variations": [],
+   "extras": [
+    "kachumbari",
+    "pilipili",
+    "ugali",
+    "stoney"
+   ],
+   "isPopular": true,
+   "allergens": []
+  },
+  {
+   "id": "viazi-karai",
+   "name": "Viazi Karai",
+   "nameEn": "Fried potatoes",
+   "storyLine": "Viazi vya karai vya usiku.",
+   "description": "Viazi vilivyokaangwa kwenye karai, ukitolewa na pilipili na ndimu.",
+   "ingredients": [
+    "viazi",
+    "mafuta",
+    "pilipili",
+    "ndimu"
+   ],
+   "price": 2500,
+   "image": "assets/plates/chipsi-mayai.webp",
+   "periods": [
+    "usiku"
+   ],
+   "category": "vitafunwa",
+   "chefId": "juma",
+   "rating": 4.5,
+   "kcal": 380,
+   "prepMinutes": 10,
+   "spice": 2,
+   "variations": [],
+   "extras": [
+    "pilipili",
+    "ndimu"
+   ],
+   "isPopular": false,
+   "allergens": []
+  },
+  {
+   "id": "urojo",
+   "name": "Urojo (Zanzibar Mix)",
+   "nameEn": "Zanzibar mix",
+   "storyLine": "Urojo wa Zanzibar — mchanganyiko wa mtaa.",
+   "description": "Urojo wa viazi, maharage, kachumbari na chutney ya mango.",
+   "ingredients": [
+    "viazi",
+    "maharage",
+    "kachumbari",
+    "chutney ya mango",
+    "pilipili"
+   ],
+   "price": 3500,
+   "image": "assets/plates/chipsi-mayai.webp",
+   "periods": [
+    "usiku"
+   ],
+   "category": "vitafunwa",
+   "chefId": "asha",
+   "rating": 4.7,
+   "kcal": 420,
+   "prepMinutes": 12,
+   "spice": 3,
+   "variations": [],
+   "extras": [
+    "pilipili",
+    "ndimu"
+   ],
+   "isPopular": true,
+   "allergens": []
+  },
+  {
+   "id": "supu",
+   "name": "Supu ya Nyama",
+   "nameEn": "Meat soup",
+   "storyLine": "Supu ya nyama ya usiku.",
+   "description": "Supu ya nyama yenye mboga na viungo, ikitolewa na ndimu.",
+   "ingredients": [
+    "nyama ya ng'ombe",
+    "mboga",
+    "vitunguu",
+    "ndimu"
+   ],
+   "price": 5000,
+   "image": "assets/plates/nyama.webp",
+   "periods": [
+    "usiku"
+   ],
+   "category": "mchuzi",
+   "chefId": "juma",
+   "rating": 4.6,
+   "kcal": 350,
+   "prepMinutes": 20,
+   "spice": 1,
+   "variations": [],
+   "extras": [
+    "ndimu",
+    "ugali"
+   ],
+   "isPopular": false,
+   "allergens": []
+  }
+ ],
+ "chefs": [
+  {
+   "id": "asha",
+   "name": "Mama Asha",
+   "avatar": "assets/plates/pilau.webp",
+   "specialty": "Pilau & Biryani",
+   "rating": 4.9,
+   "bio": "Mama Asha anapika pilau na biryani tangu 1998 Kariakoo. Viungo vyake vinapimwa kwa mkono.",
+   "dishesCount": 8
+  },
+  {
+   "id": "juma",
+   "name": "Mzee Juma",
+   "avatar": "assets/plates/nyama.webp",
+   "specialty": "Nyama Choma",
+   "rating": 4.8,
+   "bio": "Mzee Juma ni fundi wa mkaa. Mishkaki na nyama choma yake ni maarufu Mikocheni.",
+   "dishesCount": 6
+  },
+  {
+   "id": "neema",
+   "name": "Chef Neema",
+   "avatar": "assets/plates/samaki.webp",
+   "specialty": "Seafood",
+   "rating": 4.7,
+   "bio": "Chef Neema anapenda samaki wa Bahari Hindi na mchuzi wa nazi.",
+   "dishesCount": 5
+  }
+ ],
+ "addons": {
+  "kachumbari": {
+   "id": "kachumbari",
+   "name": "Kachumbari ya ziada",
+   "nameEn": "Extra kachumbari",
+   "price": 1000
+  },
+  "pilipili": {
+   "id": "pilipili",
+   "name": "Pilipili kali",
+   "nameEn": "Hot chilli",
+   "price": 500
+  },
+  "ndimu": {
+   "id": "ndimu",
+   "name": "Ndimu",
+   "nameEn": "Fresh lime",
+   "price": 300
+  },
+  "ugali": {
+   "id": "ugali",
+   "name": "Kipande cha ugali",
+   "nameEn": "Slice of ugali",
+   "price": 1500
+  },
+  "chapati": {
+   "id": "chapati",
+   "name": "Chapati moja",
+   "nameEn": "One chapati",
+   "price": 1000
+  },
+  "parachichi": {
+   "id": "parachichi",
+   "name": "Parachichi",
+   "nameEn": "Avocado",
+   "price": 1000
+  },
+  "stoney": {
+   "id": "stoney",
+   "name": "Stoney Tangawizi",
+   "nameEn": "Stoney ginger soda",
+   "price": 1500
+  },
+  "mango": {
+   "id": "mango",
+   "name": "Chutney ya Mango",
+   "nameEn": "Mango chutney",
+   "price": 1000
+  },
+  "nazi": {
+   "id": "nazi",
+   "name": "Nazi ya kupaka",
+   "nameEn": "Grated coconut",
+   "price": 800
+  }
+ }
+}
