@@ -82,6 +82,7 @@ class TrackingScreen extends ConsumerWidget {
                     _ => 0.12 + 0.83 * (p?.road ?? 0).clamp(0.0, 1.0),
                   },
                   height: 210,
+                  title: settings.sw ? 'Njia ya oda yako' : 'Your delivery route',
                 ).animate().fadeIn(duration: 500.ms),
               const SizedBox(height: 20),
               // Vertical stepper
