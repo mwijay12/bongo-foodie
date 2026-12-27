@@ -285,6 +285,7 @@ export function cleanMenu(rawOverrides: unknown, rawCustom: unknown): { override
   for (const [id, patch] of Object.entries(patches)) {
     const base = BASE_BY_ID.get(id);
     if (!base || !isObj(patch)) continue;
+    if (patch.id !== undefined && patch.id !== id) continue;
     const clean = sanitizeDish({ ...base, ...patch }, base);
     if (clean) overrides[id] = clean;
   }

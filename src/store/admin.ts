@@ -128,7 +128,7 @@ export const useAdmin = create<AdminState>()(
       },
       setOverride: (id, patch) =>
         set((s) => {
-          const overrides = { ...s.overrides, [id]: { ...s.overrides[id], ...cleanPatch(patch) } };
+          const overrides = { ...s.overrides, [id]: { ...s.overrides[id], ...cleanPatch(patch), id } };
           reapply({ ...s, overrides });
           pushMenu({ ...s, overrides });
           return { overrides, menuRev: s.menuRev + 1 };
