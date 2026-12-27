@@ -91,6 +91,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           if (selArea != null)
             DarMapPicker(
               lat: selArea.lat, lng: selArea.lng, height: 220,
+              title: settings.sw ? 'Chagua eneo lako' : 'Pick your area',
               loadingHint: settings.sw ? 'Ramani inapakiwa…' : 'Loading map…',
               onPick: (lat, lng) {
                 final a = _nearestArea(areas, lat, lng);
