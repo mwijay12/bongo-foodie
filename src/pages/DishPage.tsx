@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { A, allergyLine, Btn, BtnLink, carryPlate, Dots, Spice, Star, Stepper, Title, Tower, useAdd } from "../components/ui";
-import { ADDONS, dish, MENU, plateOf, tsh } from "../data/menu";
+import { ADDONS, dish, MENU, PLATE, plateOf, tsh } from "../data/menu";
 import { useCopy } from "../i18n/copy";
 import { calm, gsap } from "../lib/motion";
 import { unitPrice } from "../lib/shop";
@@ -60,7 +60,7 @@ function SpinPlate({ id, alt }: { id: string; alt: string }) {
       el.removeEventListener("pointercancel", up);
     };
   }, [id]);
-  const d = dish(id); return <img ref={ref} src={d ? plateOf(d) : ""} alt={alt} className="spin" width={820} height={820} draggable={false} data-plate />;
+  const d = dish(id); return <img ref={ref} src={d ? plateOf(d) : PLATE.pilau} alt={alt} className="spin" width={820} height={820} draggable={false} data-plate />;
 }
 
 function Detail({ id }: { id: string }) {

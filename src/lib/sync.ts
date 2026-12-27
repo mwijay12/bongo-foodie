@@ -3,10 +3,11 @@ import { useCart, useOrders } from "../store";
 import { useAdmin, type Role } from "../store/admin";
 import { reportError } from "../store/toast";
 import { watchAuth } from "./auth";
-import { fetchContact, watchImages, watchMenu, watchOrderList, watchShop } from "./cloud";
+import { fetchContact, watchFinanceEntries, watchImages, watchMenu, watchOrderList, watchShop } from "./cloud";
 
 let started = false;
 let stopOrders: Unsubscribe | null = null;
+let stopFinance: Unsubscribe | null = null;
 const fetchingContacts = new Set<string>();
 let lastReport = 0;
 
@@ -48,6 +49,28 @@ function watchStaff(role: Role | null) {
   }, fail);
 }
 
+/** The ledger is admin-only. If the Firestore rules have not been deployed yet, keep the UI quiet. */
+function failFinance(e: unknown) {
+  const code = (e as { code?: string } | null)?.code;
+  if (code === "permission-denied") {
+    console.warn("Finance ledger is not readable for this session. Deploy the admin Firestore rules.");
+    return;
+  }
+  fail(e);
+}
+
+function watchFinance(role: Role | null) {
+  stopFinance?.();
+  stopFinance = null;
+  if (role !== "admin") {
+    useAdmin.getState().resetFinance();
+    return;
+  }
+  stopFinance = watchFinanceEntries((entries) => {
+    if (useAdmin.getState().role === "admin") useAdmin.getState().applyRemoteFinance(entries);
+  }, failFinance);
+}
+
 /** Opens the live connections to the shop's database: settings, menu, photos and the staff order book. */
 export function startSync() {
   if (started) return;
@@ -64,8 +87,12 @@ export function startSync() {
   }, fail);
 
   watchStaff(useAdmin.getState().role);
+  watchFinance(useAdmin.getState().role);
   useAdmin.subscribe((s, prev) => {
-    if (s.role !== prev.role) watchStaff(s.role);
+    if (s.role !== prev.role) {
+      watchStaff(s.role);
+      watchFinance(s.role);
+    }
   });
   watchAuth((user) => useAdmin.getState().applyUser(user?.email ?? null));
 }

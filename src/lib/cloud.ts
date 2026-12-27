@@ -1,9 +1,10 @@
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, setDoc, updateDoc, writeBatch,
+  collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
 import { AREAS, area } from "../data/areas";
 import { cleanMenu, type Dish } from "../data/menu";
+import { normalizeFinanceEntry, type FinanceEntry } from "./finance";
 import { DEFAULT_SETTINGS, type Settings } from "./settings";
 import type { Order, Totals } from "./shop";
 import { db } from "./firebase";
@@ -176,6 +177,40 @@ export function watchOrderList(onList: (orders: Order[]) => void, onError: (e: u
   }, onError);
 }
 
+/** Admin-only ledger stream. The rules restrict this collection to verified staff admins. */
+export function watchFinanceEntries(onList: (entries: FinanceEntry[]) => void, onError: (e: unknown) => void): Unsubscribe {
+  const q = query(collection(db, "financeEntries"), orderBy("at", "desc"), limit(1000));
+  return onSnapshot(q, (snap) => {
+    const list: FinanceEntry[] = [];
+    snap.forEach((d) => {
+      const e = normalizeFinanceEntry(d.data(), d.id);
+      if (e) list.push(e);
+    });
+    onList(list);
+  }, onError);
+}
+
+/**
+ * Delivered orders for a finance period. The dashboard stream only holds the latest 80
+ * created orders, so monthly reports read delivered orders straight from the order book.
+ */
+export async function fetchDeliveredOrders(from: number, to: number): Promise<Order[]> {
+  const q = query(
+    collection(db, "orders"),
+    where("receivedAt", ">=", from),
+    where("receivedAt", "<", to),
+    orderBy("receivedAt", "desc"),
+    limit(1000),
+  );
+  const snap = await getDocs(q);
+  const list: Order[] = [];
+  snap.forEach((d) => {
+    const o = orderFrom(d.data(), d.id);
+    if (o && !o.cancelledAt) list.push(o);
+  });
+  return list;
+}
+
 /* ---------- one-off reads ---------- */
 
 export async function fetchOrder(id: string): Promise<Order | null> {
@@ -222,6 +257,17 @@ export async function createOrder(o: Order): Promise<void> {
 
 export async function updateOrderStatus(id: string, what: Stamp, at: number): Promise<void> {
   await updateDoc(doc(db, "orders", id), { [what]: at });
+}
+
+export async function createFinanceEntry(entry: FinanceEntry): Promise<void> {
+  const clean = normalizeFinanceEntry(entry, entry.id);
+  if (!clean) throw new Error("Invalid finance entry");
+  await setDoc(doc(db, "financeEntries", clean.id), plain(clean));
+}
+
+export async function voidFinanceEntry(id: string, by: string, reason: string, at: number): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) throw new Error("Invalid finance entry");
+  await updateDoc(doc(db, "financeEntries", id), plain({ voidedAt: at, voidedBy: by, voidReason: reason }));
 }
 
 export const saveShop = (s: Settings) => setDoc(shopRef(), plain(s));

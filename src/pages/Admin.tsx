@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import OrderChat from "../components/OrderChat";
 import { A, Btn, BtnLink, Field, Title } from "../components/ui";
 import { AREAS, DISTRICTS, area } from "../data/areas";
@@ -156,6 +157,47 @@ function DishForm({ d, onClose }: { d: Dish; onClose: () => void }) {
   const [v, setV] = useState<Dish>(d);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const firstField = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const sw = lang === "sw";
+
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusTimer = window.setTimeout(() => firstField.current?.focus(), 60);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (e.key !== "Tab" || !cardRef.current) return;
+      const items = Array.from(
+        cardRef.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex='-1'])"),
+      ).filter((el) => !el.classList.contains("sr-only") && el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !cardRef.current.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !cardRef.current.contains(document.activeElement))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+      if (previousFocus && document.contains(previousFocus)) previousFocus.focus();
+    };
+  }, []);
+
   const set = (patch: Partial<Dish>) => setV((x) => ({ ...x, ...patch }));
   const save = () => {
     if (!v.name.sw.trim() || !v.name.en.trim()) return;
@@ -176,78 +218,165 @@ function DishForm({ d, onClose }: { d: Dish; onClose: () => void }) {
     }
     setBusy(false);
   };
-  return (
-    <form className="dishform" onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <div className="dishform-photo">
-        {plateOf(v) && <img src={plateOf(v)} alt="" />}
-        <input ref={file} type="file" accept="image/*" className="sr-only" onChange={(e) => photo(e.target.files?.[0])} />
-        <Btn type="button" tone="line" onClick={() => file.current?.click()}>{busy ? "..." : lang === "sw" ? "Badilisha picha" : "Replace photo"}</Btn>
-        {v.image && <button type="button" className="link" onClick={() => set({ image: undefined })}>{lang === "sw" ? "Rudisha ya awali" : "Restore original"}</button>}
+  return createPortal(
+    <div
+      className="dishmodal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dishmodal-title"
+      data-testid="dish-modal"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="dishmodal-card" ref={cardRef}>
+        <header className="dishmodal-head">
+          <div>
+            <span className="dishmodal-kicker">{isNew ? (sw ? "Sahani mpya" : "New dish") : sw ? "Hariri sahani" : "Edit dish"}</span>
+            <h2 id="dishmodal-title" className="dsp">{v.name[lang]?.trim() || (sw ? "Sahani" : "Dish")}</h2>
+          </div>
+          <button type="button" className="dishmodal-x" onClick={onClose} aria-label={sw ? "Funga" : "Close"} title={sw ? "Funga" : "Close"}>×</button>
+        </header>
+        <form className="dishform" onSubmit={(e) => { e.preventDefault(); save(); }}>
+          <div className="dishform-photo">
+            {plateOf(v) && <img src={plateOf(v)} alt="" />}
+            <input ref={file} type="file" accept="image/*" tabIndex={-1} className="sr-only" onChange={(e) => photo(e.target.files?.[0])} />
+            <Btn type="button" tone="line" onClick={() => file.current?.click()}>{busy ? "..." : (isNew || isCustom) && !v.image ? (sw ? "Ongeza picha" : "Add photo") : sw ? "Badilisha picha" : "Replace photo"}</Btn>
+            {v.image && <button type="button" className="link" onClick={() => set({ image: undefined })}>{isCustom ? (sw ? "Ondoa picha" : "Remove photo") : sw ? "Rudisha ya awali" : "Restore original"}</button>}
+          </div>
+          <div className="dishform-fields">
+            <div className="two">
+              <Field id="f-sw" label="Kiswahili"><input ref={firstField} id="f-sw" value={v.name.sw} maxLength={60} onChange={(e) => set({ name: { ...v.name, sw: e.target.value } })} /></Field>
+              <Field id="f-en" label="English"><input id="f-en" value={v.name.en} maxLength={60} onChange={(e) => set({ name: { ...v.name, en: e.target.value } })} /></Field>
+            </div>
+            <div className="two">
+              <Field id="f-price" label={sw ? "Bei (TSh)" : "Price (TSh)"}><input id="f-price" type="number" min={0} step={100} value={v.price} onChange={(e) => set({ price: Number(e.target.value) })} /></Field>
+              <Field id="f-min" label={sw ? "Dakika jikoni" : "Minutes in the kitchen"}><input id="f-min" type="number" min={1} value={v.minutes} onChange={(e) => set({ minutes: Number(e.target.value) })} /></Field>
+            </div>
+            <div className="two">
+              <Field id="f-cat" label={sw ? "Aina" : "Category"}>
+                <select id="f-cat" value={v.cat} onChange={(e) => set({ cat: e.target.value as Category })}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name[lang]}</option>)}</select>
+              </Field>
+              <Field id="f-spice" label={t.dish.spice}>
+                <select id="f-spice" value={v.spice} onChange={(e) => set({ spice: Number(e.target.value) })}>{[0, 1, 2, 3].map((n) => <option key={n} value={n}>{t.dish.spices[n]}</option>)}</select>
+              </Field>
+            </div>
+            <Field id="f-dsw" label={sw ? "Maelezo (Kiswahili)" : "Description (Kiswahili)"}><textarea id="f-dsw" rows={2} maxLength={220} value={v.desc.sw} onChange={(e) => set({ desc: { ...v.desc, sw: e.target.value } })} /></Field>
+            <Field id="f-den" label={sw ? "Maelezo (English)" : "Description (English)"}><textarea id="f-den" rows={2} maxLength={220} value={v.desc.en} onChange={(e) => set({ desc: { ...v.desc, en: e.target.value } })} /></Field>
+            <div className="two">
+              <Field id="f-kcal" label="kcal"><input id="f-kcal" type="number" min={0} value={v.kcal} onChange={(e) => set({ kcal: Number(e.target.value) })} /></Field>
+              <Field id="f-pro" label={t.dish.protein}><input id="f-pro" type="number" min={0} value={v.protein} onChange={(e) => set({ protein: Number(e.target.value) })} /></Field>
+            </div>
+            <div className="row">
+              <Btn type="submit" tone="sun">{sw ? "Hifadhi" : "Save"}</Btn>
+              <button type="button" className="link" onClick={onClose}>{sw ? "Sitisha" : "Cancel"}</button>
+              {isCustom && (
+                <button type="button" className="link" onClick={() => { if (window.confirm(sw ? `Futa "${d.name[lang] || d.name.sw}" kabisa?` : `Delete "${d.name[lang] || d.name.en}" permanently?`)) { removeDish(d.id); onClose(); } }}>{sw ? "Futa sahani" : "Delete dish"}</button>
+              )}
+            </div>
+          </div>
+        </form>
       </div>
-      <div className="dishform-fields">
-        <div className="two">
-          <Field id="f-sw" label="Kiswahili"><input id="f-sw" value={v.name.sw} maxLength={60} onChange={(e) => set({ name: { ...v.name, sw: e.target.value } })} /></Field>
-          <Field id="f-en" label="English"><input id="f-en" value={v.name.en} maxLength={60} onChange={(e) => set({ name: { ...v.name, en: e.target.value } })} /></Field>
-        </div>
-        <div className="two">
-          <Field id="f-price" label={lang === "sw" ? "Bei (TSh)" : "Price (TSh)"}><input id="f-price" type="number" min={0} step={100} value={v.price} onChange={(e) => set({ price: Number(e.target.value) })} /></Field>
-          <Field id="f-min" label={lang === "sw" ? "Dakika jikoni" : "Minutes in the kitchen"}><input id="f-min" type="number" min={1} value={v.minutes} onChange={(e) => set({ minutes: Number(e.target.value) })} /></Field>
-        </div>
-        <div className="two">
-          <Field id="f-cat" label={lang === "sw" ? "Aina" : "Category"}>
-            <select id="f-cat" value={v.cat} onChange={(e) => set({ cat: e.target.value as Category })}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name[lang]}</option>)}</select>
-          </Field>
-          <Field id="f-spice" label={t.dish.spice}>
-            <select id="f-spice" value={v.spice} onChange={(e) => set({ spice: Number(e.target.value) })}>{[0, 1, 2, 3].map((n) => <option key={n} value={n}>{t.dish.spices[n]}</option>)}</select>
-          </Field>
-        </div>
-        <Field id="f-dsw" label={lang === "sw" ? "Maelezo (Kiswahili)" : "Description (Kiswahili)"}><textarea id="f-dsw" rows={2} maxLength={220} value={v.desc.sw} onChange={(e) => set({ desc: { ...v.desc, sw: e.target.value } })} /></Field>
-        <Field id="f-den" label={lang === "sw" ? "Maelezo (English)" : "Description (English)"}><textarea id="f-den" rows={2} maxLength={220} value={v.desc.en} onChange={(e) => set({ desc: { ...v.desc, en: e.target.value } })} /></Field>
-        <div className="two">
-          <Field id="f-kcal" label="kcal"><input id="f-kcal" type="number" min={0} value={v.kcal} onChange={(e) => set({ kcal: Number(e.target.value) })} /></Field>
-          <Field id="f-pro" label={t.dish.protein}><input id="f-pro" type="number" min={0} value={v.protein} onChange={(e) => set({ protein: Number(e.target.value) })} /></Field>
-        </div>
-        <div className="row">
-          <Btn type="submit" tone="sun">{lang === "sw" ? "Hifadhi" : "Save"}</Btn>
-          <button type="button" className="link" onClick={onClose}>{lang === "sw" ? "Sitisha" : "Cancel"}</button>
-          {isCustom && (
-            <button type="button" className="link" onClick={() => { removeDish(d.id); onClose(); }}>{lang === "sw" ? "Futa sahani" : "Delete dish"}</button>
-          )}
-        </div>
-      </div>
-    </form>
+    </div>,
+    document.body,
   );
 }
 
+const MENU_PAGE_SIZE = 15;
+
 export function MenuTab() {
   const { t, lang } = useCopy();
-  useAdmin((s) => s.menuRev);
+  const sw = lang === "sw";
+  const menuRev = useAdmin((s) => s.menuRev);
   const toggleHidden = useAdmin((s) => s.toggleHidden), hidden = useAdmin((s) => s.hidden);
   const [editing, setEditing] = useState<Dish | null>(null);
   const [adding, setAdding] = useState(false);
+  const [q, setQ] = useState("");
+  const [catFilter, setCatFilter] = useState<Category | "all">("all");
+  const [page, setPage] = useState(1);
   const fresh = (): Dish => ({ ...BLANK, id: `sahani-${Date.now().toString(36)}`, name: { sw: "Sahani mpya", en: "New dish" }, desc: { sw: "", en: "" }, fact: { sw: "", en: "" } });
+
+  const filtered = useMemo(() => {
+    void menuRev;
+    const needle = q.trim().toLowerCase();
+    return ALL.filter((d) => {
+      if (catFilter !== "all" && d.cat !== catFilter) return false;
+      if (!needle) return true;
+      const cat = CATEGORIES.find((c) => c.id === d.cat)?.name;
+      return [d.id, d.name.sw, d.name.en, d.desc.sw, d.desc.en, cat?.sw ?? "", cat?.en ?? ""].some((s) => s.toLowerCase().includes(needle));
+    });
+  }, [q, catFilter, menuRev, lang]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / MENU_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageDishes = filtered.slice((safePage - 1) * MENU_PAGE_SIZE, safePage * MENU_PAGE_SIZE);
+  const filtering = q.trim().length > 0 || catFilter !== "all";
+  const setQuery = (value: string) => { setQ(value); setPage(1); };
+  const setCat = (value: Category | "all") => { setCatFilter(value); setPage(1); };
+  const clearFilters = () => { setQ(""); setCatFilter("all"); setPage(1); };
+
   return (
     <div>
       <div className="menu-tools">
-        <Btn tone="sun" onClick={() => setAdding(true)}>{lang === "sw" ? "Ongeza sahani" : "Add a dish"}</Btn>
-        <p className="fine">{lang === "sw" ? "Mabadiliko yanahifadhiwa kwenye wingu na yanaonekana kwa wateja mara moja." : "Changes are saved to the cloud and appear to customers straight away."}</p>
+        <div>
+          <Btn tone="sun" onClick={() => setAdding(true)}>{sw ? "+ Ongeza sahani" : "+ Add a dish"}</Btn>
+          <p className="fine">{sw ? "Mabadiliko yanahifadhiwa kwenye wingu na yanaonekana kwa wateja mara moja." : "Changes are saved to the cloud and appear to customers straight away."}</p>
+        </div>
       </div>
       {adding && <DishForm d={fresh()} onClose={() => setAdding(false)} />}
-      <ul className="menulist">
-        {ALL.map((d) => (
-          <li key={d.id} data-off={hidden.includes(d.id)}>
-            <img src={plateOf(d)} alt="" />
-            <div>
-              <h3 className="dsp">{d.name[lang]}</h3>
-              <p>{tsh(d.price)} · {t.dish.minutes(d.minutes)} · {CATEGORIES.find((c) => c.id === d.cat)?.name[lang]}</p>
-            </div>
-            <div className="row">
-              <Btn tone="line" onClick={() => setEditing(d)}>{lang === "sw" ? "Hariri" : "Edit"}</Btn>
-              <button type="button" className="link" aria-pressed={hidden.includes(d.id)} onClick={() => toggleHidden(d.id)}>{hidden.includes(d.id) ? (lang === "sw" ? "Onyesha" : "Show") : (lang === "sw" ? "Ficha" : "Hide")}</button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div className="menu-filters" role="search">
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={sw ? "Tafuta sahani kwa jina, aina au maelezo..." : "Search dishes by name, category or description..."}
+          aria-label={sw ? "Tafuta sahani" : "Search dishes"}
+          data-testid="dish-search"
+        />
+        <select value={catFilter} onChange={(e) => setCat(e.target.value as Category | "all")} aria-label={sw ? "Chuja kwa aina" : "Filter by category"} data-testid="dish-category">
+          <option value="all">{sw ? "Aina zote" : "All categories"}</option>
+          {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name[lang]}</option>)}
+        </select>
+        {filtering && (
+          <button type="button" className="link" onClick={clearFilters}>{sw ? "Ondoa vichujio" : "Clear filters"}</button>
+        )}
+        <span className="menu-count" role="status" data-testid="dish-count">
+          {filtered.length === ALL.length
+            ? (sw ? `${ALL.length} sahani` : `${ALL.length} dishes`)
+            : (sw ? `${filtered.length} kati ya ${ALL.length} sahani` : `${filtered.length} of ${ALL.length} dishes`)}
+        </span>
+      </div>
+      {pageDishes.length ? (
+        <ul className="menulist" data-testid="dish-list">
+          {pageDishes.map((d) => (
+            <li key={d.id} data-off={hidden.includes(d.id)} data-dish-id={d.id} data-testid="dish-row">
+              <img src={plateOf(d)} alt="" loading="lazy" />
+              <div>
+                <h3 className="dsp">{d.name[lang]}</h3>
+                <p>{tsh(d.price)} · {t.dish.minutes(d.minutes)} · {CATEGORIES.find((c) => c.id === d.cat)?.name[lang]}</p>
+              </div>
+              <div className="row">
+                <Btn tone="line" onClick={() => setEditing(d)} aria-label={`${sw ? "Hariri" : "Edit"} ${d.name[lang]}`} data-testid="dish-edit">{sw ? "Hariri" : "Edit"}</Btn>
+                <button type="button" className="link" aria-pressed={hidden.includes(d.id)} onClick={() => toggleHidden(d.id)}>{hidden.includes(d.id) ? (sw ? "Onyesha" : "Show") : (sw ? "Ficha" : "Hide")}</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="fine menu-empty" data-testid="dish-empty">
+          {ALL.length === 0
+            ? (sw ? "Menyu bado ni tupu. Ongeza sahani ya kwanza." : "The menu is empty. Add the first dish.")
+            : filtering
+              ? (sw ? "Hakuna sahani inayolingana na utafutaji wako." : "No dish matches your search.")
+              : (sw ? "Hakuna sahani kwenye ukurasa huu." : "No dishes on this page.")}
+        </p>
+      )}
+      {totalPages > 1 && (
+        <nav className="menu-pager" aria-label={sw ? "Kurasa za menyu" : "Menu pages"} data-testid="dish-pager">
+          <Btn tone="line" disabled={safePage <= 1} onClick={() => setPage(Math.max(1, safePage - 1))}>{sw ? "Nyuma" : "Previous"}</Btn>
+          <span role="status">{sw ? `Ukurasa ${safePage} kati ya ${totalPages}` : `Page ${safePage} of ${totalPages}`}</span>
+          <Btn tone="line" disabled={safePage >= totalPages} onClick={() => setPage(Math.min(totalPages, safePage + 1))}>{sw ? "Mbele" : "Next"}</Btn>
+        </nav>
+      )}
       {editing && <DishForm d={editing} onClose={() => setEditing(null)} />}
     </div>
   );

@@ -17,6 +17,7 @@ import {
   Eye,
   LayoutDashboard,
   LoaderCircle,
+  LockKeyhole,
   LogOut,
   MapPin,
   MapPinned,
@@ -37,6 +38,7 @@ import {
 } from "lucide-react";
 import OrderChat from "../OrderChat";
 import { Mark, Wordmark } from "../Logo";
+import { FinanceView } from "./FinanceView";
 import { area, KITCHEN, rideMinutes, routeOf } from "../../data/areas";
 import { anyDish, plateOf, tsh, type Bi } from "../../data/menu";
 import { useCopy } from "../../i18n/copy";
@@ -44,16 +46,18 @@ import type { Contact } from "../../lib/cloud";
 import { useGoogleSignIn } from "../../lib/google";
 import { useNow } from "../../lib/motion";
 import { progressOf, type Order, type Progress, type Stage } from "../../lib/shop";
+import { formatSessionLeft, SESSION_WARN_MS, useSessionGuard, type SessionEndReason } from "../../lib/session";
 import { clockAt, darTime, isOpen, phaseOf } from "../../lib/time";
 import { AreasTab, MenuTab, SettingsTab } from "../../pages/Admin";
 import { useMe, useOrders, useToast } from "../../store";
 import { ROLE_LABEL, useAdmin, type Role } from "../../store/admin";
+import { say } from "../../store/toast";
 
 /* ------------------------------------------------------------------ */
 /*  Types, labels and small calculations                              */
 /* ------------------------------------------------------------------ */
 
-type View = "overview" | "orders" | "kitchen" | "dispatch" | "menu" | "settings" | "areas";
+type View = "overview" | "orders" | "kitchen" | "dispatch" | "menu" | "finance" | "settings" | "areas";
 type Urgency = "late" | "critical" | "soon" | "calm" | "done";
 type NotifyState = NotificationPermission | "unsupported";
 type Tag = { sw: string; en: string };
@@ -63,7 +67,7 @@ const DAR_OFFSET = 3 * 3_600_000;
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const ROLE_VIEWS: Record<Role, View[]> = {
-  admin: ["overview", "orders", "kitchen", "dispatch", "menu", "settings", "areas"],
+  admin: ["overview", "orders", "kitchen", "dispatch", "menu", "finance", "settings", "areas"],
   cook: ["kitchen", "orders"],
   driver: ["dispatch", "orders"],
   waiter: ["kitchen", "dispatch", "orders"],
@@ -84,6 +88,7 @@ const VIEW_META: Record<View, { title: Tag; nav: Tag; mobile: Tag; icon: LucideI
   kitchen: { title: { sw: "Jikoni", en: "Kitchen" }, nav: { sw: "Mstari wa jiko", en: "Kitchen line" }, mobile: { sw: "Jiko", en: "Kitchen" }, icon: ChefHat },
   dispatch: { title: { sw: "Njiani", en: "Dispatch" }, nav: { sw: "Njia za mjini", en: "City routes" }, mobile: { sw: "Njiani", en: "Routes" }, icon: Bike },
   menu: { title: { sw: "Menyu", en: "Menu" }, nav: { sw: "Menyu", en: "Menu" }, mobile: { sw: "Menyu", en: "Menu" }, icon: UtensilsCrossed },
+  finance: { title: { sw: "Fedha", en: "Finance" }, nav: { sw: "Fedha na uchambuzi", en: "Finance & analytics" }, mobile: { sw: "Fedha", en: "Finance" }, icon: Wallet },
   settings: { title: { sw: "Mipangilio", en: "Settings" }, nav: { sw: "Mipangilio", en: "Settings" }, mobile: { sw: "Mipangilio", en: "Settings" }, icon: Settings },
   areas: { title: { sw: "Mitaa", en: "Areas" }, nav: { sw: "Mitaa", en: "Delivery areas" }, mobile: { sw: "Mitaa", en: "Areas" }, icon: MapPin },
 };
@@ -1712,6 +1717,18 @@ function Desk({ role }: { role: Role }) {
   const contacts = useOrders((s) => s.contacts);
   const now = useNow(15_000);
 
+  const session = useSessionGuard(role !== null, (reason: SessionEndReason) => {
+    if (reason === "idle") say("Kipindi kimeisha kwa sababu ya kutokuwa hai. Ingia tena.", "Session ended after inactivity. Sign in again.");
+    else if (reason === "absolute") say("Kipindi cha saa 8 kimeisha. Ingia tena.", "The 8-hour session ended. Sign in again.");
+    else say("Umetolewa kwenye kipindi hiki.", "You have been signed out of this session.");
+    logout();
+  });
+  const [warnDismissed, setWarnDismissed] = useState(false);
+
+  useEffect(() => {
+    if (!session.warning || !session.active) setWarnDismissed(false);
+  }, [session.warning, session.active]);
+
   const [previewRole, setPreviewRole] = useState<Role | null>(null);
   const activeRole = role === "admin" && previewRole ? previewRole : role;
   const previewing = activeRole !== role;
@@ -1879,6 +1896,15 @@ function Desk({ role }: { role: Role }) {
           </nav>
 
           <div className="bfa-side-foot">
+            <div
+              className="bfa-session-chip"
+              data-warn={session.warning}
+              data-testid="session-chip"
+              title={session.reason === "absolute" ? (sw ? "Kikomo cha saa 8 cha kipindi" : "8-hour session limit") : (sw ? "Kipindi kinaisha baada ya dakika 20 bila kugusa" : "Session ends after 20 minutes idle")}
+            >
+              <LockKeyhole size={13} aria-hidden="true" />
+              <span>{sw ? "Kipindi" : "Session"} <b>{session.active ? formatSessionLeft(session.remaining) : "—"}</b></span>
+            </div>
             <div className="bfa-account">
               <span className="bfa-avatar dsp" aria-hidden="true">{initial}</span>
               <span className="bfa-account-text">
@@ -1887,6 +1913,9 @@ function Desk({ role }: { role: Role }) {
               </span>
             </div>
             <div className="bfa-side-actions">
+              <button type="button" className="bfa-side-btn" onClick={session.lockNow} title={sw ? "Funga kipindi sasa" : "Lock this session now"}>
+                <LockKeyhole size={16} aria-hidden="true" /> {sw ? "Funga" : "Lock"}
+              </button>
               <button type="button" className="bfa-side-btn" onClick={logout}>
                 <LogOut size={16} aria-hidden="true" /> {sw ? "Toka" : "Sign out"}
               </button>
@@ -1931,6 +1960,17 @@ function Desk({ role }: { role: Role }) {
                   </button>
                   <button type="button" className="bfa-iconbtn bfa-lang" onClick={() => patchMe({ lang: sw ? "en" : "sw" })} aria-label={sw ? "Read in English" : "Soma kwa Kiswahili"} title={sw ? "Read in English" : "Soma kwa Kiswahili"}>
                     {sw ? "EN" : "SW"}
+                  </button>
+                  <button
+                    type="button"
+                    className="bfa-iconbtn bfa-session-mobile"
+                    data-warn={session.warning}
+                    data-testid="session-lock-mobile"
+                    onClick={session.lockNow}
+                    aria-label={sw ? "Funga kipindi sasa" : "Lock this session now"}
+                    title={`${sw ? "Kipindi" : "Session"} ${session.active ? formatSessionLeft(session.remaining) : "—"} · ${sw ? "bonyeza kufunga" : "click to lock"}`}
+                  >
+                    <LockKeyhole size={18} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -1986,6 +2026,7 @@ function Desk({ role }: { role: Role }) {
                 {view === "orders" && <OrdersView rows={rows} alerts={alerts} upcoming={upcoming} role={activeRole} contacts={contacts} focus={focus} />}
                 {view === "kitchen" && <KitchenBoard rows={rows} role={activeRole} alerts={alerts} upcoming={upcoming} onOpenOrders={openOrders} />}
                 {view === "dispatch" && <DispatchBoard rows={rows} role={activeRole} contacts={contacts} alerts={alerts} upcoming={upcoming} />}
+                {view === "finance" && activeRole === "admin" && <FinanceView now={now} />}
                 {(view === "menu" || view === "settings" || view === "areas") && <ManagementView view={view} />}
               </motion.div>
             </AnimatePresence>
@@ -2009,6 +2050,88 @@ function Desk({ role }: { role: Role }) {
 
         <DeskToast />
       </div>
+
+      <AnimatePresence>
+        {session.warning && session.active && !warnDismissed && (
+          <motion.div
+            className="bfa-session-warn"
+            data-session-warn=""
+            data-testid="session-warning"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bfa-session-title"
+            aria-describedby="bfa-session-desc"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                session.lockNow();
+                return;
+              }
+              if (e.key !== "Tab") return;
+              const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled)"));
+              if (!items.length) return;
+              const first = items[0];
+              const last = items[items.length - 1];
+              if (e.shiftKey && (document.activeElement === first || !e.currentTarget.contains(document.activeElement))) {
+                e.preventDefault();
+                last.focus();
+              } else if (!e.shiftKey && (document.activeElement === last || !e.currentTarget.contains(document.activeElement))) {
+                e.preventDefault();
+                first.focus();
+              }
+            }}
+          >
+            <motion.div
+              className="bfa-session-card"
+              initial={{ opacity: 0, y: 16, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              transition={{ duration: 0.26, ease: EASE }}
+            >
+              <span className="bfa-session-kicker"><LockKeyhole size={14} aria-hidden="true" /> {sw ? "Kipindi kinakaribia kuisha" : "Session ending soon"}</span>
+              <h2 id="bfa-session-title" className="dsp">
+                {session.reason === "absolute"
+                  ? (sw ? "Saa 8 za kipindi zinaisha" : "Your 8-hour session is ending")
+                  : (sw ? "Bado muda mfupi" : "A few moments left")}
+              </h2>
+              <p id="bfa-session-desc">
+                {session.reason === "absolute"
+                  ? (sw ? "Kwa usalama, kipindi hiki kitafungwa kinapofikia saa 8. Ingia tena ili kuendelea." : "For security, this session closes at the 8-hour limit. Sign in again to continue.")
+                  : (sw ? "Kwa sababu hakuna kugusa kwa muda, kipindi kitafungwa. Bonyeza hapa chini ili kuendelea." : "Because the desk has been idle, this session will close. Press below to stay signed in.")}
+              </p>
+              <div className="bfa-session-count" aria-live="off">
+                <b>{formatSessionLeft(session.remaining)}</b>
+                <span>{sw ? "zimebaki" : "remaining"}</span>
+                <em>{session.reason === "absolute" ? (sw ? "kikomo cha saa 8" : "8-hour cap") : (sw ? "kutokuwa hai" : "idle timer")}</em>
+              </div>
+              <div className="bfa-session-meter" aria-hidden="true">
+                <motion.i
+                  initial={{ width: `${Math.min(100, Math.max(4, Math.round((session.remaining / SESSION_WARN_MS) * 100)))}%` }}
+                  animate={{ width: `${Math.min(100, Math.max(4, Math.round((session.remaining / SESSION_WARN_MS) * 100)))}%` }}
+                  transition={{ duration: 0.35, ease: EASE }}
+                />
+              </div>
+              <div className="bfa-session-actions">
+                {session.reason === "absolute" ? (
+                  <button type="button" className="bfa-fin-btn dark" onClick={() => setWarnDismissed(true)} autoFocus>
+                    <Check size={16} aria-hidden="true" /> {sw ? "Endelea kwa muda uliobaki" : "Continue for now"}
+                  </button>
+                ) : (
+                  <button type="button" className="bfa-fin-btn dark" onClick={session.stay} autoFocus>
+                    <Check size={16} aria-hidden="true" /> {sw ? "Endelea ndani" : "Stay signed in"}
+                  </button>
+                )}
+                <button type="button" className="bfa-fin-btn ghost" onClick={session.lockNow}>
+                  <LogOut size={16} aria-hidden="true" /> {sw ? "Toka sasa" : "Sign out now"}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
