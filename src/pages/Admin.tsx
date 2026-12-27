@@ -7,6 +7,8 @@ import { ALL, anyDish, CATEGORIES, plateOf, tsh, type Category, type Dish } from
 import { useCopy } from "../i18n/copy";
 import { useGoogleSignIn } from "../lib/google";
 import type { Contact } from "../lib/cloud";
+import { isUploadableDishImage } from "../lib/dishImage";
+import { uploadDishImage } from "../lib/imageUpload";
 import { useNow } from "../lib/motion";
 import { CONTACT, progressOf, type Order, type Stage } from "../lib/shop";
 import { clockAt } from "../lib/time";
@@ -160,7 +162,9 @@ function DishForm({ d, onClose }: { d: Dish; onClose: () => void }) {
   const firstField = useRef<HTMLInputElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  closeRef.current = () => {
+    if (!busy) onClose();
+  };
   const sw = lang === "sw";
 
   useEffect(() => {
@@ -199,13 +203,35 @@ function DishForm({ d, onClose }: { d: Dish; onClose: () => void }) {
   }, []);
 
   const set = (patch: Partial<Dish>) => setV((x) => ({ ...x, ...patch }));
-  const save = () => {
-    if (!v.name.sw.trim() || !v.name.en.trim()) return;
-    const out: Dish = { ...v, price: Math.max(0, Math.round(v.price) || 0), minutes: Math.max(1, Math.round(v.minutes) || 1) };
+  const save = async () => {
+    if (busy || !v.name.sw.trim() || !v.name.en.trim()) return;
+    const id = d.id;
+    let image = v.image;
+    if (isUploadableDishImage(image)) {
+      setBusy(true);
+      try {
+        image = await uploadDishImage(id, image);
+      } catch (e) {
+        const code = e instanceof Error ? e.message : "";
+        const text =
+          code === "unauthorized"
+            ? sw ? "Kipindi kimeisha. Ingia tena ili kupakia picha." : "Your session expired. Sign in again to upload photos."
+            : code === "upload_unconfigured"
+              ? sw ? "Cloudinary haijasanidiwa kwenye seva." : "Cloudinary is not configured on the server."
+              : code === "too_many_requests"
+                ? sw ? "Picha nyingi mno kwa sasa. Subiri kidogo." : "Too many uploads right now. Try again shortly."
+                : sw ? "Picha haikupakiwa. Jaribu tena." : "The photo could not be uploaded. Try again.";
+        show({ text });
+        setBusy(false);
+        return;
+      }
+    }
+    const out: Dish = { ...v, image, price: Math.max(0, Math.round(v.price) || 0), minutes: Math.max(1, Math.round(v.minutes) || 1) };
     if (isNew || isCustom) addDish(out);
-    else setOverride(d.id, out);
-    if (v.image !== d.image) setDishImage(d.id, v.image);
-    show({ text: lang === "sw" ? "Imehifadhiwa" : "Saved", dishId: out.id });
+    else setOverride(id, out);
+    if ((image ?? "") !== (d.image ?? "")) setDishImage(id, image);
+    show({ text: sw ? "Imehifadhiwa" : "Saved", dishId: out.id });
+    setBusy(false);
     onClose();
   };
   const photo = async (f: File | undefined) => {
@@ -226,7 +252,7 @@ function DishForm({ d, onClose }: { d: Dish; onClose: () => void }) {
       aria-labelledby="dishmodal-title"
       data-testid="dish-modal"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (!busy && e.target === e.currentTarget) onClose();
       }}
     >
       <div className="dishmodal-card" ref={cardRef}>
@@ -235,14 +261,14 @@ function DishForm({ d, onClose }: { d: Dish; onClose: () => void }) {
             <span className="dishmodal-kicker">{isNew ? (sw ? "Sahani mpya" : "New dish") : sw ? "Hariri sahani" : "Edit dish"}</span>
             <h2 id="dishmodal-title" className="dsp">{v.name[lang]?.trim() || (sw ? "Sahani" : "Dish")}</h2>
           </div>
-          <button type="button" className="dishmodal-x" onClick={onClose} aria-label={sw ? "Funga" : "Close"} title={sw ? "Funga" : "Close"}>×</button>
+          <button type="button" className="dishmodal-x" onClick={onClose} disabled={busy} aria-label={sw ? "Funga" : "Close"} title={sw ? "Funga" : "Close"}>×</button>
         </header>
-        <form className="dishform" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <form className="dishform" onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <div className="dishform-photo">
             {plateOf(v) && <img src={plateOf(v)} alt="" />}
-            <input ref={file} type="file" accept="image/*" tabIndex={-1} className="sr-only" onChange={(e) => photo(e.target.files?.[0])} />
-            <Btn type="button" tone="line" onClick={() => file.current?.click()}>{busy ? "..." : (isNew || isCustom) && !v.image ? (sw ? "Ongeza picha" : "Add photo") : sw ? "Badilisha picha" : "Replace photo"}</Btn>
-            {v.image && <button type="button" className="link" onClick={() => set({ image: undefined })}>{isCustom ? (sw ? "Ondoa picha" : "Remove photo") : sw ? "Rudisha ya awali" : "Restore original"}</button>}
+            <input ref={file} type="file" accept="image/*" tabIndex={-1} className="sr-only" disabled={busy} onChange={(e) => photo(e.target.files?.[0])} />
+            <Btn type="button" tone="line" disabled={busy} onClick={() => file.current?.click()}>{busy ? "..." : (isNew || isCustom) && !v.image ? (sw ? "Ongeza picha" : "Add photo") : sw ? "Badilisha picha" : "Replace photo"}</Btn>
+            {v.image && <button type="button" className="link" disabled={busy} onClick={() => set({ image: undefined })}>{isCustom ? (sw ? "Ondoa picha" : "Remove photo") : sw ? "Rudisha ya awali" : "Restore original"}</button>}
           </div>
           <div className="dishform-fields">
             <div className="two">
@@ -268,10 +294,10 @@ function DishForm({ d, onClose }: { d: Dish; onClose: () => void }) {
               <Field id="f-pro" label={t.dish.protein}><input id="f-pro" type="number" min={0} value={v.protein} onChange={(e) => set({ protein: Number(e.target.value) })} /></Field>
             </div>
             <div className="row">
-              <Btn type="submit" tone="sun">{sw ? "Hifadhi" : "Save"}</Btn>
-              <button type="button" className="link" onClick={onClose}>{sw ? "Sitisha" : "Cancel"}</button>
+              <Btn type="submit" tone="sun" disabled={busy}>{busy ? (sw ? "Inahifadhi..." : "Saving...") : sw ? "Hifadhi" : "Save"}</Btn>
+              <button type="button" className="link" disabled={busy} onClick={onClose}>{sw ? "Sitisha" : "Cancel"}</button>
               {isCustom && (
-                <button type="button" className="link" onClick={() => { if (window.confirm(sw ? `Futa "${d.name[lang] || d.name.sw}" kabisa?` : `Delete "${d.name[lang] || d.name.en}" permanently?`)) { removeDish(d.id); onClose(); } }}>{sw ? "Futa sahani" : "Delete dish"}</button>
+                <button type="button" className="link" disabled={busy} onClick={() => { if (window.confirm(sw ? `Futa "${d.name[lang] || d.name.sw}" kabisa?` : `Delete "${d.name[lang] || d.name.en}" permanently?`)) { removeDish(d.id); onClose(); } }}>{sw ? "Futa sahani" : "Delete dish"}</button>
               )}
             </div>
           </div>

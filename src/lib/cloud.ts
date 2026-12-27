@@ -4,6 +4,7 @@ import {
 } from "firebase/firestore";
 import { AREAS, area } from "../data/areas";
 import { cleanMenu, type Dish } from "../data/menu";
+import { isStoredDishImage } from "./dishImage";
 import { normalizeFinanceEntry, type FinanceEntry } from "./finance";
 import { DEFAULT_SETTINGS, type Settings } from "./settings";
 import type { Order, Totals } from "./shop";
@@ -159,7 +160,7 @@ export function watchImages(onImages: (images: Record<string, string>) => void, 
     const out: Record<string, string> = {};
     snap.forEach((d) => {
       const data = d.data();
-      if (isObj(data) && typeof data.image === "string" && data.image.startsWith("data:image/") && data.image.length <= 1000000) out[d.id] = data.image;
+      if (isObj(data) && isStoredDishImage(data.image)) out[d.id] = data.image;
     });
     onImages(out);
   }, onError);

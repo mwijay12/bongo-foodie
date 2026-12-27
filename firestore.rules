@@ -146,10 +146,13 @@ service cloud.firestore {
     /* ---------- dish photos: one document each, so the menu stays small ---------- */
 
     function validDishImage(dishId, d) {
-      return dishId.size() <= 60
+      return dishId.matches('^[A-Za-z0-9_-]{1,60}$')
         && keysOnly(d, ['image'])
-        && d.image is string && d.image.size() <= 900000
-        && d.image.matches('data:image/.*');
+        && d.image is string
+        && (
+          (d.image.size() <= 900000 && d.image.matches('data:image/.*'))
+          || (d.image.size() <= 500 && d.image.matches('^https://res[.]cloudinary[.]com/[A-Za-z0-9_-]+/image/upload/[A-Za-z0-9_./?=&%:-]+$'))
+        );
     }
 
     match /dishImages/{dishId} {

@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -61,17 +62,52 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     );
   }
 
+  String _googleError(Object e, bool sw) {
+    if (e is StateError && e.message == 'firebase_unavailable') {
+      return sw ? 'Huduma ya akaunti haijapatikana. Jaribu tena baada ya kuingia mtandaoni.'
+          : 'Account service is unavailable. Try again when online.';
+    }
+    if (e is StateError && e.message == 'google_no_id_token') {
+      return sw ? 'Google haikutoa uthibitisho. Jaribu tena.'
+          : 'Google did not return a sign-in token. Try again.';
+    }
+    if (e is FirebaseAuthException) {
+      if (e.code == 'operation-not-allowed') {
+        return sw ? 'Kuingia kwa Google hakujawashwa kwenye mfumo.'
+            : 'Google sign-in is not enabled for this app.';
+      }
+      if (e.code == 'network-request-failed') {
+        return sw ? 'Hakuna mtandao. Angalia intaneti na ujaribu tena.'
+            : 'No connection. Check the internet and try again.';
+      }
+    }
+    if (e is PlatformException && e.code == 'network_error') {
+      return sw ? 'Hakuna mtandao. Angalia intaneti na ujaribu tena.'
+          : 'No connection. Check the internet and try again.';
+    }
+    return sw ? 'Kuingia kwa Google hakukamilika. Jaribu tena.'
+        : 'Google sign-in did not complete. Try again.';
+  }
+
+  void _notice(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
   Future<void> _google(WidgetRef ref) async {
     setState(() => _busy = true);
     HapticFeedback.mediumImpact();
     try {
-      await ref.read(authRepoProvider).signInWithGoogle();
-      if (mounted) context.go('/home');
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Google haikupatikana — endelea kama mgeni.')));
+      final ok = await ref.read(authRepoProvider).signInWithGoogle();
+      if (!mounted) return;
+      if (ok) {
+        context.go('/home');
+      } else {
+        _notice(ref.read(stringsProvider).sw
+            ? 'Umeghairi kuingia kwa Google.'
+            : 'Google sign-in was cancelled.');
       }
+    } catch (e) {
+      if (mounted) _notice(_googleError(e, ref.read(stringsProvider).sw));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -79,7 +115,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   Future<void> _guest(WidgetRef ref) async {
     setState(() => _busy = true);
-    await ref.read(authRepoProvider).signInAnonymously();
-    if (mounted) context.go('/home');
+    try {
+      await ref.read(authRepoProvider).signInAnonymously();
+      if (mounted) context.go('/home');
+    } catch (_) {
+      if (mounted) {
+        _notice(ref.read(stringsProvider).sw
+            ? 'Kuendelea kama mgeni hakukamilika. Jaribu tena.'
+            : 'Could not continue as guest. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 }

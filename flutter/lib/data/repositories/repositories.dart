@@ -3,11 +3,12 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
-import '../../core/utils/swahili_time.dart';
+import '../../firebase_options.dart';
 import '../models/models.dart';
 
 /// Whether Firebase actually initialized (see main.dart). When false the app
@@ -27,12 +28,13 @@ void bindFirebase(FirebaseFirestore fs, FirebaseAuth auth) {
 /// src/data/menu.ts) + live Firestore `config/menu` overrides & `dishImages`
 /// (exactly like web cloud.ts). Swap point for Supabase later — see README.
 class MenuRepository {
+  List<Dish> _baseDishes = [];
   List<Dish> _dishes = [];
   Map<String, Addon> _addons = {};
   List<Chef> _chefs = [];
   List<DeliveryArea> _areas = [];
   ShopSettings _settings = const ShopSettings();
-  bool _loaded = false;
+  bool _bundleLoaded = false;
 
   List<Dish> get dishes => _dishes;
   Map<String, Addon> get addons => _addons;
@@ -60,58 +62,194 @@ class MenuRepository {
     return null;
   }
 
+  static const Set<String> _phases = {'asubuhi', 'mchana', 'jioni', 'usiku'};
+  static const Set<String> _categories = {'vitafunwa', 'choma', 'wali', 'mchuzi', 'maalum', 'vinywaji'};
+  static final RegExp _dishId = RegExp(r'^[A-Za-z0-9_-]{1,60}$');
+  static final RegExp _cloudinaryUrl =
+      RegExp(r'^https://res\.cloudinary\.com/[A-Za-z0-9_-]+/image/upload/[A-Za-z0-9_./?=&%:-]+$');
+
+  Future<T?> _attempt<T>(Future<T> Function() run, Duration timeout) async {
+    try {
+      return await run().timeout(timeout);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Map<String, dynamic> _asMap(Object? v) {
+    if (v is Map<String, dynamic>) return v;
+    if (v is Map) return v.map((k, val) => MapEntry('$k', val));
+    return const {};
+  }
+
+  String _str(Object? v, [String fallback = '']) => v is String ? v : fallback;
+
+  int? _int(Object? v) => v is num && v.isFinite ? v.round() : null;
+
+  List<String> _strings(Object? v) => v is List ? v.whereType<String>().toList() : const [];
+
+  List<String> _biText(Object? v, [String fallbackSw = '', String fallbackEn = '']) {
+    final m = _asMap(v);
+    final sw = _str(m['sw'], fallbackSw).trim();
+    final en = _str(m['en'], fallbackEn).trim();
+    return [sw.isEmpty ? fallbackSw : sw, en.isEmpty ? fallbackEn : en];
+  }
+
+  List<String> _ingredients(Object? v, [List<String> fallback = const []]) {
+    if (v is! Map) return fallback;
+    final m = _asMap(v);
+    final sw = _strings(m['sw']);
+    final en = _strings(m['en']);
+    if (sw.isNotEmpty) return sw;
+    if (en.isNotEmpty) return en;
+    return fallback;
+  }
+
+  bool _isStoredImage(String v) {
+    if (v.startsWith('data:image/')) return v.length <= 900000;
+    return v.length <= 500 && _cloudinaryUrl.hasMatch(v);
+  }
+
   Future<void> load() async {
-    if (_loaded) return;
-    final raw = await rootBundle.loadString('assets/data/dishes.json');
-    final j = jsonDecode(raw) as Map<String, dynamic>;
-    _dishes = ((j['dishes'] as List?) ?? []).map((e) => Dish.fromJson(e as Map<String, dynamic>)).toList();
-    _chefs = ((j['chefs'] as List?) ?? []).map((e) => Chef.fromJson(e as Map<String, dynamic>)).toList();
-    _addons = {
-      for (final e in ((j['addons'] as Map?) ?? {}).values)
-        (e as Map<String, dynamic>)['id'] as String: Addon.fromJson(e),
-    };
-    final rawAreas = await rootBundle.loadString('assets/data/areas.json');
-    _areas = ((jsonDecode(rawAreas) as List?) ?? [])
-        .map((e) => DeliveryArea.fromJson(e as Map<String, dynamic>)).toList()
-      ..sort((a, b) => a.name.compareTo(b.name));
-    _loaded = true;
-    // Live overrides from Firestore (best-effort; offline keeps bundled menu).
+    if (!_bundleLoaded) {
+      final raw = await rootBundle.loadString('assets/data/dishes.json');
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      _baseDishes = ((j['dishes'] as List?) ?? [])
+          .map((e) => Dish.fromJson(_asMap(e)))
+          .toList();
+      _chefs = ((j['chefs'] as List?) ?? [])
+          .map((e) => Chef.fromJson(_asMap(e)))
+          .toList();
+      _addons = {
+        for (final e in ((j['addons'] as Map?) ?? const {}).values)
+          _asMap(e)['id'] as String: Addon.fromJson(_asMap(e)),
+      };
+      final rawAreas = await rootBundle.loadString('assets/data/areas.json');
+      _areas = ((jsonDecode(rawAreas) as List?) ?? [])
+          .map((e) => DeliveryArea.fromJson(_asMap(e)))
+          .toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+      _bundleLoaded = true;
+    }
+
+    _dishes = List<Dish>.of(_baseDishes);
+    _settings = const ShopSettings();
+
+    // Live overrides, custom dishes and photos from Firestore. Runs on every
+    // refresh; when Firebase is not ready the bundled menu stays untouched.
     if (firebaseReady && _fs != null) {
-      try {
-        final shop = await _fs!.doc('config/shop').get().timeout(const Duration(seconds: 4));
-        if (shop.exists && shop.data() != null) {
-          _settings = ShopSettings.fromJson(shop.data()!);
-        }
-        final menu = await _fs!.doc('config/menu').get().timeout(const Duration(seconds: 4));
-        if (menu.exists && menu.data() != null) _applyMenuDoc(menu.data()!);
-        final imgs = await _fs!.collection('dishImages').get().timeout(const Duration(seconds: 4));
-        for (final d in imgs.docs) {
-          final url = d.data()['image'] as String?;
-          final cur = dishById(d.id);
-          if (url != null && cur != null) {
-            _dishes[_dishes.indexOf(cur)] = cur.copyWith(image: url);
+      final fs = _fs!;
+      const wait = Duration(seconds: 5);
+      final shopF = _attempt(() => fs.doc('config/shop').get(), wait);
+      final menuF = _attempt(() => fs.doc('config/menu').get(), wait);
+      final imgsF = _attempt(() => fs.collection('dishImages').get(), wait);
+      final shop = await shopF;
+      final menu = await menuF;
+      final imgs = await imgsF;
+
+      final shopData = shop?.data();
+      if (shop != null && shop.exists && shopData != null) {
+        _settings = ShopSettings.fromJson(shopData);
+      }
+      final menuData = menu?.data();
+      if (menu != null && menu.exists && menuData != null) {
+        _applyMenuDoc(menuData);
+      }
+      if (imgs != null) {
+        final index = <String, int>{
+          for (var i = 0; i < _dishes.length; i++) _dishes[i].id: i,
+        };
+        for (final doc in imgs.docs) {
+          final url = doc.data()['image'];
+          final at = index[doc.id];
+          if (at != null && url is String && _isStoredImage(url)) {
+            _dishes[at] = _dishes[at].copyWith(image: url);
           }
         }
-      } catch (_) {
-        /* offline — bundled menu stays */
       }
     }
   }
 
+  Dish _applyOverride(Dish base, Map<String, dynamic> p) {
+    final name = _biText(p['name'], base.name, base.nameEn);
+    final desc = _biText(p['desc'], base.description, base.description);
+    final fact = _biText(p['fact'], base.storyLine, base.storyLine);
+    final cat = _str(p['cat']);
+    final when = _strings(p['when']).where(_phases.contains).toList();
+    final spice = _int(p['spice']);
+    final descText = desc[0].isNotEmpty ? desc[0] : desc[1];
+    final factText = fact[0].isNotEmpty ? fact[0] : fact[1];
+    return base.copyWith(
+      name: name[0].isEmpty ? null : name[0],
+      nameEn: name[1].isEmpty ? null : name[1],
+      description: descText.isEmpty ? null : descText,
+      storyLine: factText.isEmpty ? null : factText,
+      ingredients: p.containsKey('ingredients') ? _ingredients(p['ingredients'], base.ingredients) : null,
+      price: _int(p['price']),
+      prepMinutes: _int(p['minutes']),
+      kcal: _int(p['kcal']),
+      spice: spice == null ? null : spice.clamp(0, 3).toInt(),
+      category: _categories.contains(cat) ? cat : null,
+      periods: when.isEmpty ? null : when,
+      extras: p.containsKey('addons') ? _strings(p['addons']) : null,
+      allergens: p.containsKey('allergens') ? _strings(p['allergens']) : null,
+    );
+  }
+
+  Dish? _customDish(Map<String, dynamic> raw) {
+    final id = _str(raw['id']).trim();
+    if (!_dishId.hasMatch(id)) return null;
+    final name = _biText(raw['name']);
+    if (name[0].isEmpty || name[1].isEmpty) return null;
+    final desc = _biText(raw['desc']);
+    final fact = _biText(raw['fact']);
+    final cat = _str(raw['cat']);
+    final when = _strings(raw['when']).where(_phases.contains).toList();
+    final descText = desc[0].isNotEmpty ? desc[0] : desc[1];
+    final factText = fact[0].isNotEmpty ? fact[0] : fact[1];
+    final spice = _int(raw['spice']) ?? 1;
+    final prep = _int(raw['minutes']) ?? 15;
+    return Dish(
+      id: id,
+      name: name[0],
+      nameEn: name[1],
+      storyLine: factText,
+      description: descText,
+      ingredients: _ingredients(raw['ingredients']),
+      price: _int(raw['price']) ?? 0,
+      image: '',
+      periods: when.isEmpty ? const ['mchana', 'jioni'] : when,
+      category: _categories.contains(cat) ? cat : 'choma',
+      chefId: 'asha',
+      rating: 4.6,
+      kcal: _int(raw['kcal']) ?? 0,
+      prepMinutes: prep < 1 ? 15 : prep,
+      spice: spice.clamp(0, 3).toInt(),
+      extras: _strings(raw['addons']),
+      isPopular: false,
+      allergens: _strings(raw['allergens']),
+    );
+  }
+
   void _applyMenuDoc(Map<String, dynamic> doc) {
-    final overrides = (doc['overrides'] as Map?) ?? {};
-    final hidden = ((doc['hidden'] as List?) ?? []).map((e) => '$e').toSet();
-    for (final entry in overrides.entries) {
-      final cur = dishById(entry.key);
-      final p = entry.value as Map?;
-      if (cur == null || p == null) continue;
-      _dishes[_dishes.indexOf(cur)] = cur.copyWith(
-        price: (p['price'] as num?)?.toInt(),
-        name: p['name']?['sw'] as String?,
-        prepMinutes: (p['minutes'] as num?)?.toInt(),
-      );
+    final overrides = _asMap(doc['overrides']);
+    final hidden = (doc['hidden'] is List ? (doc['hidden'] as List).map((e) => '$e').toSet() : <String>{});
+    final custom = doc['custom'] is List ? doc['custom'] as List : const [];
+    final next = <Dish>[];
+    final seen = <String>{};
+    for (final base in _baseDishes) {
+      final patch = _asMap(overrides[base.id]);
+      next.add(patch.isEmpty ? base : _applyOverride(base, patch));
+      seen.add(base.id);
     }
-    _dishes = _dishes.where((d) => !hidden.contains(d.id)).toList();
+    for (final raw in custom.take(100)) {
+      if (raw is! Map) continue;
+      final d = _customDish(_asMap(raw));
+      if (d == null || seen.contains(d.id)) continue;
+      seen.add(d.id);
+      next.add(d);
+    }
+    _dishes = next.where((d) => !hidden.contains(d.id)).toList();
   }
 
   /// Live settings stream (config/shop) — admin edits on web appear here too.
@@ -355,7 +493,7 @@ class OrderRepository {
 }
 
 /// ── Auth (Firebase Auth — Google + anonymous guest) ─────────────────────────
-class AuthRepository {
+class AuthRepository extends ChangeNotifier {
   User? get user => _auth?.currentUser;
   bool get isSignedIn => user != null;
 
@@ -363,24 +501,31 @@ class AuthRepository {
     if (_auth == null) return;
     try {
       await _auth!.signInAnonymously();
+      notifyListeners();
     } catch (_) {}
   }
 
-  Future<void> signInWithGoogle() async {
-    if (_auth == null) return;
-    final google = GoogleSignIn();
+  /// Returns false when the customer closes the Google account picker.
+  Future<bool> signInWithGoogle() async {
+    if (_auth == null) throw StateError('firebase_unavailable');
+    final google = GoogleSignIn(serverClientId: DefaultFirebaseOptions.googleServerClientId);
     final account = await google.signIn();
-    if (account == null) return;
+    if (account == null) return false;
     final auth = await account.authentication;
+    final token = auth.idToken;
+    if (token == null || token.isEmpty) throw StateError('google_no_id_token');
     final cred = GoogleAuthProvider.credential(
-        idToken: auth.idToken, accessToken: auth.accessToken);
+        idToken: token, accessToken: auth.accessToken);
     await _auth!.signInWithCredential(cred);
+    notifyListeners();
+    return true;
   }
 
   Future<void> signOut() async {
     try {
-      await GoogleSignIn().signOut();
+      await GoogleSignIn(serverClientId: DefaultFirebaseOptions.googleServerClientId).signOut();
     } catch (_) {}
     await _auth?.signOut();
+    notifyListeners();
   }
 }

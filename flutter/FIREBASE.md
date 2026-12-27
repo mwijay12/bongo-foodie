@@ -34,7 +34,7 @@ cd flutter
 flutter create --platforms=android,ios --project-name bongofoodie .   # generates android/ ios/ (keeps lib/)
 flutter pub get
 dart pub global activate flutterfire_cli
-flutterfire configure   # pick project "bongofoodie", register Android (com.bongofoodie.app) + iOS
+flutterfire configure   # pick project "bongofoodie", register Android (com.bongofoodie.bongofoodie) + iOS
 flutter run
 ```
 
@@ -49,7 +49,7 @@ flutter run
 
 1. **Authentication** → enable **Anonymous** (guest checkout, like web) + **Google** (staff/customer sign-in).
 2. **Firestore** → the `default` database already exists (web uses it). Rules are already deployed from repo root (`firebase deploy --only firestore:rules`).
-3. **Storage** → optional; dish photos live in `dishImages` docs (data URLs), same as web.
+3. **Storage** → optional; dish photos live in `dishImages` docs as legacy data URLs or Cloudinary secure URLs uploaded via web `/api/upload` (Flutter reads both).
 
 ## Swap mock data for Supabase later
 
@@ -73,7 +73,7 @@ between GitHub builds:
    you can install updates over the old APK, and the SHA-1 below stays valid.
 2. **Register the Android app**: Firebase Console → project `bongofoodie`
    → Add app → Android. Package name: `com.bongofoodie.bongofoodie`.
-   SHA-1 fingerprint: `DF:84:10:23:59:BF:16:E1:A2:4A:F6:E7:F9:1B:90:6F:BD:ED:D0:16`
+   SHA-1 fingerprint: `96:81:27:16:D1:BE:39:2A:8A:25:74:EF:BE:73:A8:1D:EB:F1:F2:F3`
 3. **Download `google-services.json`** and put it at `flutter/google-services.json`,
    then commit + push. CI (tool/native_setup.py) automatically copies it into
    `android/app/`, applies the `com.google.gms.google-services` Gradle plugin,

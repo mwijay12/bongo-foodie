@@ -295,7 +295,7 @@ export const useAdmin = create<AdminState>()(
   ),
 );
 
-/** Compresses an uploaded photo under the size the cloud document allows. */
+/** Compresses an upload into a WebP data URL for preview, then the server sends it to Cloudinary. */
 export async function shrinkImage(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
@@ -305,17 +305,17 @@ export async function shrinkImage(file: File): Promise<string> {
       el.onerror = () => reject(new Error("image"));
       el.src = url;
     });
-    let edge = 900;
-    for (let i = 0; i < 5; i++) {
+    let edge = 1600;
+    for (let i = 0; i < 6; i++) {
       const scale = Math.min(1, edge / Math.max(img.width, img.height));
       const c = document.createElement("canvas");
       c.width = Math.max(1, Math.round(img.width * scale));
       c.height = Math.max(1, Math.round(img.height * scale));
       c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      const out = c.toDataURL("image/webp", 0.82);
+      const out = c.toDataURL("image/webp", i < 2 ? 0.86 : 0.82);
       if (!out.startsWith("data:image/")) throw new Error("image");
-      if (out.length <= 850000) return out;
-      edge = Math.round(edge * 0.8);
+      if (out.length <= 1800000) return out;
+      edge = Math.round(edge * 0.82);
     }
     throw new Error("image");
   } finally {
