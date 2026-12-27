@@ -7,14 +7,14 @@ import { area, rideMinutes } from "../data/areas";
 import { dish, tsh } from "../data/menu";
 import { useCopy } from "../i18n/copy";
 import { useNow } from "../lib/motion";
-import { normalizePhone, prepMinutes, totals, validLandmark, validName } from "../lib/shop";
+import { normalizeEmail, normalizePhone, prepMinutes, totals, validLandmark, validName } from "../lib/shop";
 import { clockAt, darTime, isOpen, slots } from "../lib/time";
 import { useAdmin, useCart, useMe, useOrders } from "../store";
 import { Sums } from "./Cart";
 import { AreaSelect } from "./Home";
 import { usePage } from "./page";
 
-type Key = "area" | "landmark" | "name" | "phone" | "slot";
+type Key = "area" | "landmark" | "name" | "phone" | "email" | "slot";
 
 export default function Checkout() {
   const { t, lang } = useCopy(), c = t.checkout;
@@ -26,17 +26,20 @@ export default function Checkout() {
   const now = useNow(30_000), open = isOpen(darTime(now));
   const times = useMemo(() => slots(now), [now]);
   const [name, setName] = useState(me.name), [phone, setPhone] = useState(me.phone), [areaId, setArea] = useState(me.areaId), [landmark, setLandmark] = useState(me.landmark);
+  const [emailOn, setEmailOn] = useState(!!me.email), [email, setEmail] = useState(me.email);
   const [later, setLater] = useState(false), [slot, setSlot] = useState(0), [pay, setPay] = useState<"cash" | "lipa">("cash");
   const [tried, setTried] = useState(false);
 
   if (!lines.length && !leaving.current) return <Navigate to="/kikapu" replace />;
   const timed = later || !open;
   const chosen = times.find((s) => s.at === slot)?.at ?? 0;
+  const cleanEmail = emailOn ? normalizeEmail(email) : "";
   const errors: Partial<Record<Key, string>> = {};
   if (!area(areaId)) errors.area = c.errors.area;
   if (!validLandmark(landmark)) errors.landmark = c.errors.landmark;
   if (!validName(name)) errors.name = c.errors.name;
   if (!normalizePhone(phone)) errors.phone = c.errors.phone;
+  if (emailOn && !cleanEmail) errors.email = c.errors.email;
   if (timed && !chosen) errors.slot = c.errors.slot;
   const bad = Object.keys(errors).length, e = tried ? errors : {};
   const a = area(areaId), wait = prepMinutes(lines) + (a ? rideMinutes(a.km) : 15);
@@ -49,10 +52,10 @@ export default function Checkout() {
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
       return;
     }
-    const clean = { name: name.trim(), phone: normalizePhone(phone)!, areaId, landmark: landmark.trim() };
+    const clean = { name: name.trim(), phone: normalizePhone(phone)!, email: cleanEmail ?? "", areaId, landmark: landmark.trim() };
     leaving.current = true;
     me.patch(clean);
-    const id = place({ ...clean, slot: timed ? chosen : null, pay });
+    const id = place({ ...clean, ...(cleanEmail ? { email: cleanEmail, lang } : {}), slot: timed ? chosen : null, pay });
     if (id) go(`/oda/${id}`, { replace: true, viewTransition: true });
   };
 
@@ -74,6 +77,17 @@ export default function Checkout() {
             <div className="two">
               <Field id="jina" label={c.name} error={e.name}><input id="jina" value={name} maxLength={100} autoComplete="name" onChange={(x) => setName(x.target.value)} {...aria("name", "jina")} /></Field>
               <Field id="simu" label={c.phone} error={e.phone}><input id="simu" type="tel" inputMode="tel" value={phone} placeholder={c.phoneHint} maxLength={20} autoComplete="tel" onChange={(x) => setPhone(x.target.value)} {...aria("phone", "simu")} /></Field>
+            </div>
+            <div className="receipt-opt">
+              <label className="check">
+                <input type="checkbox" checked={emailOn} onChange={(x) => setEmailOn(x.target.checked)} />
+                <span><b>{c.emailToggle}</b><small>{c.emailToggleHint}</small></span>
+              </label>
+              {emailOn && (
+                <Field id="barua" label={c.email} hint={c.emailHint} error={e.email}>
+                  <input id="barua" type="email" inputMode="email" value={email} placeholder={c.emailPlaceholder} maxLength={120} autoComplete="email" onChange={(x) => setEmail(x.target.value)} {...aria("email", "barua")} />
+                </Field>
+              )}
             </div>
           </section>
           <section>

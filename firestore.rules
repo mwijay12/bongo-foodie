@@ -84,13 +84,20 @@ service cloud.firestore {
       }
     }
 
-    /* ---------- order contacts: name, phone and landmark, kept apart from the order ---------- */
+    /* ---------- order contacts: name, phone and landmark, plus an optional receipt email, kept apart from the order ---------- */
 
     function validContact(orderId, d) {
-      return keysOnly(d, ['name', 'phone', 'landmark'])
+      return d.keys().hasAll(['name', 'phone', 'landmark'])
+        && d.keys().hasOnly(['name', 'phone', 'landmark', 'email', 'lang'])
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 100
         && d.phone is string && d.phone.matches('[+]255[67][0-9]{8}')
         && d.landmark is string && d.landmark.size() >= 6 && d.landmark.size() <= 300
+        && d.get('email', '') is string && d.get('email', '').size() <= 120
+        && (d.get('email', '') == '' || (
+          d.get('email', '').matches('^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$')
+          && (d.get('lang', '') == 'sw' || d.get('lang', '') == 'en')
+        ))
+        && (!d.keys().hasAny(['lang']) || d.get('lang', '') in ['sw', 'en'])
         && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.id == orderId;
     }
 

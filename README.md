@@ -113,21 +113,24 @@ npm run dev
 | Njia | Maudhui |
 | --- | --- |
 | `orders/{orderId}` | Oda bila taarifa binafsi: sahani, jumla, eneo, muda, hali |
-| `orderContacts/{orderId}` | Jina, simu na landmark — hutenganishwa na oda inayosomeka hadharani |
+| `orderContacts/{orderId}` | Jina, simu, landmark na barua pepe ya risiti (hiari) — hutenganishwa na oda inayosomeka hadharani |
 | `orders/{orderId}/messages/{messageId}` | Gumzo la oda (`customer` au `kitchen`) |
 | `config/shop`, `config/menu` | Mipangilio ya duka na menyu inayoweza kuhaririwa |
 | `dishImages/{dishId}` | Picha mpya za sahani (data URLs) |
 
 ## Arifa: barua pepe na SMS
 
-Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye mazingira ya ndani unaweza kunakili `.env.example` uwe `.env`). Kwenye mazingira ya ndani sehemu zote ni hiari: bila funguo, `/api/notify` hurejesha `200` na `email: "skipped"`, `sms: "skipped"`.
+Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye mazingira ya ndani unaweza kunakili `.env.example` uwe `.env`). Kwenye mazingira ya ndani sehemu zote ni hiari: bila funguo, `/api/notify` hurejesha `200` na `email: "skipped"`, `customerEmail: "skipped"`, `sms: "skipped"`.
+
+Barua pepe za oda ni HTML zenye rangi na logo ya BongoFoodie (pamoja na toleo la maandishi): jiko hupata arifa ya oda mpya au ujumbe wa gumzo (Kiswahili), na mteja anayeweka barua pepe yake kwa hiari kwenye checkout hupata risiti ya oda katika lugha aliyotumia. Jibu la barua ya jiko huelekezwa kwa barua pepe ya mteja kama ameiweka. Mteja anaweza kuacha au kuzima risiti kwenye checkout au kwenye Akaunti. Oda na gumzo za app ya Flutter bado hazipigi `/api/notify`, hivyo arifa za barua pepe/SMS hutumwa na ukurasa wa web pekee.
 
 | Kigezo | Inahitajika kwa | Maelezo |
 | --- | --- | --- |
 | `INCEPTION_API_KEY` au `INCEPTION_API_KEYS`, `INCEPTION_API_BASE_URL`, `INCEPTION_MODEL`, `INCEPTION_REASONING_EFFORT` | Mpishi AI (kwanza) | Funguo moja au orodha iliyotenganishwa kwa koma; chaguo-msingi `mercury-2.5` na `low` |
 | `AGNES_API_KEY` au `AGNES_API_KEYS`, `AGNES_API_BASE_URL`, `AGNES_MODEL` | Mpishi AI (akiba) | Funguo moja au orodha iliyotenganishwa kwa koma; chaguo-msingi `agnes-3.0-flash` |
 | `INCEPTION_MAX_TOKENS`, `AGNES_MAX_TOKENS` | Hiari | Ukomo wa tokeni kwa kila mtoa huduma |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `ADMIN_NOTIFICATION_EMAIL` | Barua pepe | SMTP ya kutuma; Gmail inahitaji App Password. Majina ya zamani `MAIL_FROM` → `SMTP_FROM` na `KITCHEN_EMAIL` → `ADMIN_NOTIFICATION_EMAIL` bado yanatumika kama akiba |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `ADMIN_NOTIFICATION_EMAIL` | Barua pepe | SMTP ya kutuma kwa Nodemailer; Gmail inahitaji App Password. Majina ya zamani `MAIL_FROM` → `SMTP_FROM` na `KITCHEN_EMAIL` → `ADMIN_NOTIFICATION_EMAIL` bado yanatumika kama akiba |
+| `APP_URL`, `EMAIL_REPLY_TO` | Hiari | `APP_URL` ni link ya oda na jiko ndani ya barua pepe (chaguo-msingi `https://bongo-foodie.vercel.app`; weka `https://bongo.tanzaniareach.com` baada ya subdomain). `EMAIL_REPLY_TO` ni Reply-To ya risiti za mteja (chaguo-msingi `info@tanzaniareach.com`) |
 | `SMS_GATEWAY_URL`, `SMS_GATEWAY_USER`, `SMS_GATEWAY_PASS`, `SMS_GATEWAY_SIM` | SMS kupitia simu ya jiko (hiari) | URL kamili ya HTTPS ya kifaa (mf. `https://.../message`), username/password ya Local Server, na SIM 1–3 (hiari). Ikijazwa, Beem haitumiki |
 | `BEEM_API_KEY`, `BEEM_SECRET_KEY`, `BEEM_SENDER`, `KITCHEN_PHONE` | SMS kupitia Beem (hiari) | Beem Africa; `KITCHEN_PHONE` inaweza kuwa `0712...` au `2557...` |
 
@@ -137,7 +140,7 @@ Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye maz
 - Kikomo cha SMS: arifa moja ni herufi 160; ukishaweka `SMS_GATEWAY_URL`, Beem na funguo zake hazitumiki. Vercel Function inasubiri hadi sekunde 6 kwa kifaa; ikiwa simu iko offline, hali ya SMS inakuwa `failed` lakini oda haizuiliki.
 - Usiweke username/password kwenye browser; zinakaa kwenye environment variables za Vercel pekee na hupitishwa kwa HTTPS Basic Auth kwa gateway.
 
-**API:** `POST /api/notify` na body `{"kind":"order"|"chat","orderId":"BF-XXXXXX","text":"..."}` (`text` inahitajika kwa `chat`, hadi herufi 400). Huitwa kiotomatiki na app baada ya oda kutumwa jikoni na baada ya mteja kutuma ujumbe; hakuna kiolesura kinachosubiri jibu lake.
+**API:** `POST /api/notify` na body `{"kind":"order"|"chat","orderId":"BF-XXXXXX","text":"..."}` (`text` inahitajika kwa `chat`, hadi herufi 400). Huitwa kiotomatiki na app baada ya oda kutumwa jikoni na baada ya mteja kutuma ujumbe; hakuna kiolesura kinachosubiri jibu lake. Jibu ni `{"ok":true,"email":"sent"|"skipped"|"failed","customerEmail":"sent"|"skipped"|"failed","sms":"sent"|"skipped"|"failed"}`; `customerEmail` hutumwa tu kwa oda zenye barua pepe ya mteja.
 
 **Mpishi AI:** `POST /api/ai` na body `{"q":"...","lang":"sw"|"en","history":[...],"context":{...}}`. Inajaribu Inception kisha Agnes, na hurudisha `{ "ok": true, "text": "...", "dishes": [...], "source": "inception"|"agnes" }`; ikiwa funguo hazipo au hazikubaliki hurudisha `503 {"ok":false,"error":"unavailable"}` na kiolesura huendelea na mpishi wa ndani. Muktadha usio kamili hurudisha `400 {"ok":false,"error":"bad_context"}`. Kikomo ni maombi 20 kwa dakika 10 kwa IP; body hadi 96 KB na muktadha hadi 60 KB. Funguo hazitoki kwenye browser.
 
@@ -157,7 +160,10 @@ Weka funguo kwenye Vercel Project Settings → Environment Variables (kwenye maz
 
 1. Ingiza repo kwenye Vercel (au kimbiza `npx vercel --prod`).
 2. Weka environment variables za AI (`INCEPTION_*`, `AGNES_*`), SMTP na SMS (`SMS_GATEWAY_*` au `BEEM_*`) kwenye project ya Vercel; angalia `.env.example`.
-3. Ongeza domain ya production (mf. `bongo-foodie.vercel.app`) kwenye Firebase Auth → Settings → Authorized domains; bila hivyo Google sign-in ya wafanyakazi itakataa domain.
+3. Ongeza domain ya production (mf. `bongo.tanzaniareach.com` na `bongo-foodie.vercel.app`) kwenye Firebase Auth → Settings → Authorized domains; bila hivyo Google sign-in ya wafanyakazi itakataa domain.
+   - Vercel → Project → Settings → Domains → ongeza `bongo.tanzaniareach.com`.
+   - Cloudflare DNS ya `tanzaniareach.com` → CNAME `bongo` → `cname.vercel-dns.com` (DNS only), kisha subiri HTTPS iwe active.
+   - Weka `APP_URL=https://bongo.tanzaniareach.com` kwenye Vercel na redeploy.
 4. PWA inahitaji HTTPS (Vercel hutoa kiotomatiki); service worker na install prompt hufanya kazi kwenye build ya production, si kwenye `vite dev`.
 
 ## Muundo wa mradi

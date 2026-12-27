@@ -1,5 +1,5 @@
 import { area, rideMinutes, type Area } from "../data/areas";
-import { ADDONS, dish, tsh, type Bi } from "../data/menu";
+import { ADDONS, dish, tsh, type Bi, type Lang } from "../data/menu";
 import { clockAt } from "./time";
 
 import { settings } from "./settings";
@@ -75,6 +75,11 @@ export const validName = (s: string) => {
   return t.length >= 2 && t.length <= 100 && /\p{L}/u.test(t);
 };
 export const validLandmark = (s: string) => s.trim().length >= 6 && s.trim().length <= 300;
+export const validEmail = (s: string) => s.length <= 120 && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(s);
+export function normalizeEmail(input: string) {
+  const t = input.trim();
+  return validEmail(t) ? t : null;
+}
 
 /* ---------- orders ---------- */
 
@@ -88,6 +93,8 @@ export interface Order {
   phone: string;
   areaId: string;
   landmark: string;
+  email?: string;
+  lang?: Lang;
   /** null means as soon as possible */
   slot: number | null;
   pay: "cash" | "lipa";

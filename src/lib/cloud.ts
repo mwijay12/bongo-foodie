@@ -7,7 +7,7 @@ import { cleanMenu, type Dish } from "../data/menu";
 import { isStoredDishImage } from "./dishImage";
 import { normalizeFinanceEntry, type FinanceEntry } from "./finance";
 import { DEFAULT_SETTINGS, type Settings } from "./settings";
-import type { Order, Totals } from "./shop";
+import { normalizeEmail, type Order, type Totals } from "./shop";
 import { db } from "./firebase";
 
 /** Name, phone and landmark: kept in their own document, never on the public order. */
@@ -18,7 +18,7 @@ export interface Contact {
 }
 
 /** An order as the shared order book holds it, with no personal details. */
-export type PublicOrder = Omit<Order, "name" | "phone" | "landmark">;
+export type PublicOrder = Omit<Order, "name" | "phone" | "landmark" | "email" | "lang">;
 
 /** The editable part of the menu, as stored in config/menu. Photos live in dishImages instead. */
 export interface MenuDoc {
@@ -119,6 +119,7 @@ function orderFrom(raw: unknown, idHint?: string): Order | null {
     return v > 0 ? v : null;
   };
   const slot = num(raw.slot, 0);
+  const email = normalizeEmail(txt(raw.email, "", 120)) ?? "";
   return {
     id, createdAt, lines, totals,
     promo: txt(raw.promo, "", 40),
@@ -126,6 +127,7 @@ function orderFrom(raw: unknown, idHint?: string): Order | null {
     phone: txt(raw.phone, "", 20),
     areaId,
     landmark: txt(raw.landmark, "", 300),
+    ...(email ? { email, lang: raw.lang === "en" ? "en" as const : "sw" as const } : {}),
     slot: slot > 0 ? slot : null,
     pay: raw.pay === "lipa" ? "lipa" : "cash",
     sentAt: clock("sentAt"),
@@ -250,9 +252,15 @@ export async function createOrder(o: Order): Promise<void> {
     id: o.id, createdAt: o.createdAt, lines: o.lines, totals: o.totals, promo: o.promo,
     areaId: o.areaId, slot: o.slot, pay: o.pay, sentAt: o.sentAt, receivedAt: o.receivedAt, cancelledAt: o.cancelledAt,
   };
+  const contact: Contact & { email?: string; lang?: "sw" | "en" } = { name: o.name, phone: o.phone, landmark: o.landmark };
+  const email = normalizeEmail(o.email ?? "");
+  if (email) {
+    contact.email = email;
+    contact.lang = o.lang === "en" ? "en" : "sw";
+  }
   const batch = writeBatch(db);
   batch.set(doc(db, "orders", o.id), plain(pub));
-  batch.set(doc(db, "orderContacts", o.id), plain<Contact>({ name: o.name, phone: o.phone, landmark: o.landmark }));
+  batch.set(doc(db, "orderContacts", o.id), plain(contact));
   await batch.commit();
 }
 
