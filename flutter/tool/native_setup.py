@@ -196,10 +196,12 @@ def android_signing() -> None:
         print("Signing: no signing/key.properties — debug signing stays")
         return
     shutil.copy2(props_src, ROOT / "android" / "key.properties")
-    block = """    val bfSigningProps = java.util.Properties()
+    if "import java.util.Properties" not in text:
+        text = "import java.util.Properties\n\n" + text
+    block = """    val bfSigningProps = Properties()
     val bfSigningFile = rootProject.file("key.properties")
     val bfHasSigning = bfSigningFile.exists()
-    if (bfHasSigning) bfSigningProps.load(bfSigningFile.inputStream())
+    if (bfHasSigning) bfSigningFile.inputStream().use { bfSigningProps.load(it) }
     signingConfigs {
         create("release") {
             if (bfHasSigning) {
@@ -228,6 +230,9 @@ def android_firebase() -> None:
         print("Firebase: no flutter/google-services.json — skipped (see FIREBASE.md)")
         return
     app_dir = ROOT / "android" / "app"
+    if not app_dir.exists():
+        print("Firebase: no android/app scaffold — skipped")
+        return
     shutil.copy2(src, app_dir / "google-services.json")
     print("✓ google-services.json -> android/app/")
     settings = ROOT / "android" / "settings.gradle.kts"
