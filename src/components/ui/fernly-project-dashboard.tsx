@@ -14,7 +14,7 @@ import {
   CircleCheck,
   ClipboardList,
   Clock,
-  ExternalLink,
+  Eye,
   LayoutDashboard,
   LoaderCircle,
   LogOut,
@@ -70,6 +70,13 @@ const ROLE_VIEWS: Record<Role, View[]> = {
 };
 const ROLE_DEFAULT: Record<Role, View> = { admin: "overview", cook: "kitchen", driver: "dispatch", waiter: "kitchen" };
 const ROLE_ICON: Record<Role, LucideIcon> = { admin: ShieldCheck, cook: ChefHat, driver: Bike, waiter: UtensilsCrossed };
+const PREVIEW_ROLES: Role[] = ["admin", "cook", "driver", "waiter"];
+const ROLE_SHORT: Record<Role, Tag> = {
+  admin: { sw: "Admin", en: "Admin" },
+  cook: { sw: "Mpishi", en: "Cook" },
+  driver: { sw: "Dereva", en: "Driver" },
+  waiter: { sw: "Mhudumu", en: "Waiter" },
+};
 
 const VIEW_META: Record<View, { title: Tag; nav: Tag; mobile: Tag; icon: LucideIcon }> = {
   overview: { title: { sw: "Mkutano", en: "Overview" }, nav: { sw: "Mkutano wa jiko", en: "Overview" }, mobile: { sw: "Mkutano", en: "Home" }, icon: LayoutDashboard },
@@ -1705,9 +1712,14 @@ function Desk({ role }: { role: Role }) {
   const contacts = useOrders((s) => s.contacts);
   const now = useNow(15_000);
 
+  const [previewRole, setPreviewRole] = useState<Role | null>(null);
+  const activeRole = role === "admin" && previewRole ? previewRole : role;
+  const previewing = activeRole !== role;
+  const views = ROLE_VIEWS[activeRole];
+
   const [view, setView] = useState<View>(() => {
     const hash = window.location.hash.replace(/^#\/?/, "");
-    return (ROLE_VIEWS[role] as string[]).includes(hash) ? (hash as View) : ROLE_DEFAULT[role];
+    return (views as string[]).includes(hash) ? (hash as View) : ROLE_DEFAULT[activeRole];
   });
   const [focus, setFocus] = useState<Focus | null>(null);
 
@@ -1718,15 +1730,14 @@ function Desk({ role }: { role: Role }) {
   const attentionCount = attention.length;
   const activeCount = rows.filter((r) => r.deadline.active).length;
 
-  const views = ROLE_VIEWS[role];
   const meta = VIEW_META[view];
-  const RoleIcon = ROLE_ICON[role];
+  const RoleIcon = ROLE_ICON[activeRole];
   const accountName = email?.split("@")[0] || ROLE_LABEL[role][lang];
   const initial = (email?.[0] ?? "B").toUpperCase();
 
   useEffect(() => {
-    if (!views.includes(view)) setView(ROLE_DEFAULT[role]);
-  }, [views, view, role]);
+    if (!views.includes(view)) setView(ROLE_DEFAULT[activeRole]);
+  }, [views, view, activeRole]);
 
   useEffect(() => {
     const hash = `#${view}`;
@@ -1735,11 +1746,11 @@ function Desk({ role }: { role: Role }) {
 
   useEffect(() => {
     const prefix = attentionCount ? `(${attentionCount}) ` : "";
-    document.title = `${prefix}${meta.title[lang]} · ${ROLE_LABEL[role][lang]} | BongoFoodie Jiko`;
+    document.title = `${prefix}${meta.title[lang]} · ${ROLE_LABEL[activeRole][lang]} | BongoFoodie Jiko`;
     return () => {
       document.title = "BongoFoodie Jiko | Kitchen desk";
     };
-  }, [attentionCount, lang, meta, role]);
+  }, [attentionCount, lang, meta, activeRole]);
 
   const supported = typeof window !== "undefined" && "Notification" in window;
   const [permission, setPermission] = useState<NotifyState>(() => (supported ? Notification.permission : "unsupported"));
@@ -1804,29 +1815,53 @@ function Desk({ role }: { role: Role }) {
     if (id) setFocus({ id, nonce: Date.now() });
     if (views.includes("orders")) setView("orders");
   };
+  const switchRole = (next: Role) => {
+    if (role !== "admin") return;
+    setFocus(null);
+    setPreviewRole(next === role ? null : next);
+    setView(ROLE_DEFAULT[next]);
+  };
+  const roleSwitch = (where: "side" | "mobile") => (
+    <div className={`bfa-preview bfa-preview-${where}`} role="group" aria-label={sw ? "Angalia kama mfanyakazi" : "View as staff"}>
+      <span className="bfa-preview-label" aria-hidden="true"><Eye size={13} aria-hidden="true" /><span>{sw ? "Unaona kama" : "View as"}</span></span>
+      <div className="bfa-preview-opts">
+        {PREVIEW_ROLES.map((r) => {
+          const Icon = ROLE_ICON[r];
+          return (
+            <button key={r} type="button" data-role={r} aria-pressed={activeRole === r} onClick={() => switchRole(r)} title={ROLE_LABEL[r][lang]}>
+              <Icon size={15} aria-hidden="true" />
+              <span>{ROLE_SHORT[r][lang]}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
     <>
-      <div className="bfa-shell" data-role={role}>
+      <div className="bfa-shell" data-role={activeRole} data-preview={role === "admin"}>
         <a className="bfa-skip" href="#bfa-main">{sw ? "Ruka hadi maudhui" : "Skip to content"}</a>
 
         <aside className="bfa-side" aria-label={sw ? "Menyu ya jiko" : "Kitchen navigation"}>
-          <a className="bfa-brand" href="/">
+          <div className="bfa-brand">
             <Mark className="bfa-mark" />
             <span className="bfa-brand-text">
               <b className="dsp">BongoFoodie</b>
               <small>{sw ? "Meza ya jiko" : "Kitchen desk"}</small>
             </span>
-          </a>
+          </div>
 
           <div className="bfa-role">
             <span className="bfa-role-icon" aria-hidden="true"><RoleIcon size={20} /></span>
             <span className="bfa-role-text">
-              <small>{sw ? "Zamu yako" : "Your shift"}</small>
-              <b>{ROLE_LABEL[role][lang]}</b>
+              <small>{previewing ? (sw ? "Unaona kama" : "Viewing as") : (sw ? "Zamu yako" : "Your shift")}</small>
+              <b>{ROLE_LABEL[activeRole][lang]}</b>
             </span>
             <i className="bfa-role-dot" aria-hidden="true" />
           </div>
+
+          {role === "admin" && roleSwitch("side")}
 
           <nav className="bfa-nav" aria-label={sw ? "Sehemu za jiko" : "Kitchen sections"}>
             {views.map((v) => {
@@ -1855,53 +1890,53 @@ function Desk({ role }: { role: Role }) {
               <button type="button" className="bfa-side-btn" onClick={logout}>
                 <LogOut size={16} aria-hidden="true" /> {sw ? "Toka" : "Sign out"}
               </button>
-              <a className="bfa-side-btn" href="/" target="_blank" rel="noreferrer">
-                <ExternalLink size={16} aria-hidden="true" /> {sw ? "Tovuti" : "Website"}
-              </a>
             </div>
           </div>
         </aside>
 
         <div className="bfa-frame">
-          <header className="bfa-top">
-            <div className="bfa-top-inner">
-              <div className="bfa-title">
-                <p className="bfa-kicker">{sw ? "BongoFoodie · Dar es Salaam" : "BongoFoodie · Dar es Salaam"}</p>
-                <h1 className="dsp">{meta.title[lang]}</h1>
-              </div>
-              <div className="bfa-top-actions">
-                <span className="bfa-clock">
-                  <Clock size={17} aria-hidden="true" />
-                  <span>
-                    <small>DAR</small>
-                    <b>{clockAt(now, lang)}</b>
+          <div className="bfa-top-wrap">
+            <header className="bfa-top">
+              <div className="bfa-top-inner">
+                <div className="bfa-title">
+                  <p className="bfa-kicker">{sw ? "BongoFoodie · Dar es Salaam" : "BongoFoodie · Dar es Salaam"}</p>
+                  <h1 className="dsp">{meta.title[lang]}</h1>
+                </div>
+                <div className="bfa-top-actions">
+                  <span className="bfa-clock">
+                    <Clock size={17} aria-hidden="true" />
+                    <span>
+                      <small>DAR</small>
+                      <b>{clockAt(now, lang)}</b>
+                    </span>
                   </span>
-                </span>
-                <button
-                  type="button"
-                  className="bfa-iconbtn bfa-bell"
-                  onClick={askNotify}
-                  disabled={permission === "unsupported" || permission === "denied"}
-                  data-notify={bellOn ? "on" : permission === "default" ? "ready" : "off"}
-                  aria-pressed={permission === "granted" ? bellOn : false}
-                  aria-label={bellTitle}
-                  title={bellTitle}
-                >
-                  {permission === "unsupported" || permission === "denied" || muted ? (
-                    <BellOff size={19} aria-hidden="true" />
-                  ) : bellOn ? (
-                    <BellRing size={19} aria-hidden="true" />
-                  ) : (
-                    <Bell size={19} aria-hidden="true" />
-                  )}
-                  {attentionCount > 0 && !bellOn && <i className="bfa-bell-dot" data-kind={alerts.length ? "urgent" : "soon"} aria-hidden="true" />}
-                </button>
-                <button type="button" className="bfa-iconbtn bfa-lang" onClick={() => patchMe({ lang: sw ? "en" : "sw" })} aria-label={sw ? "Read in English" : "Soma kwa Kiswahili"} title={sw ? "Read in English" : "Soma kwa Kiswahili"}>
-                  {sw ? "EN" : "SW"}
-                </button>
+                  <button
+                    type="button"
+                    className="bfa-iconbtn bfa-bell"
+                    onClick={askNotify}
+                    disabled={permission === "unsupported" || permission === "denied"}
+                    data-notify={bellOn ? "on" : permission === "default" ? "ready" : "off"}
+                    aria-pressed={permission === "granted" ? bellOn : false}
+                    aria-label={bellTitle}
+                    title={bellTitle}
+                  >
+                    {permission === "unsupported" || permission === "denied" || muted ? (
+                      <BellOff size={19} aria-hidden="true" />
+                    ) : bellOn ? (
+                      <BellRing size={19} aria-hidden="true" />
+                    ) : (
+                      <Bell size={19} aria-hidden="true" />
+                    )}
+                    {attentionCount > 0 && !bellOn && <i className="bfa-bell-dot" data-kind={alerts.length ? "urgent" : "soon"} aria-hidden="true" />}
+                  </button>
+                  <button type="button" className="bfa-iconbtn bfa-lang" onClick={() => patchMe({ lang: sw ? "en" : "sw" })} aria-label={sw ? "Read in English" : "Soma kwa Kiswahili"} title={sw ? "Read in English" : "Soma kwa Kiswahili"}>
+                    {sw ? "EN" : "SW"}
+                  </button>
+                </div>
               </div>
-            </div>
-          </header>
+            </header>
+            {role === "admin" && roleSwitch("mobile")}
+          </div>
 
           {attentionCount > 0 && (
             <div className="bfa-strip" role="region" aria-label={sw ? "Oda zinazohitaji uangalizi" : "Orders needing attention"}>
@@ -1945,12 +1980,12 @@ function Desk({ role }: { role: Role }) {
           <main className="bfa-main" id="bfa-main">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.24, ease: EASE }}>
-                {view === "overview" && role === "admin" && (
-                  <Overview rows={rows} alerts={alerts} upcoming={upcoming} contacts={contacts} now={now} role={role} menuRev={menuRev} onNavigate={navigate} onOpenOrders={openOrders} />
+                {view === "overview" && activeRole === "admin" && (
+                  <Overview rows={rows} alerts={alerts} upcoming={upcoming} contacts={contacts} now={now} role={activeRole} menuRev={menuRev} onNavigate={navigate} onOpenOrders={openOrders} />
                 )}
-                {view === "orders" && <OrdersView rows={rows} alerts={alerts} upcoming={upcoming} role={role} contacts={contacts} focus={focus} />}
-                {view === "kitchen" && <KitchenBoard rows={rows} role={role} alerts={alerts} upcoming={upcoming} onOpenOrders={openOrders} />}
-                {view === "dispatch" && <DispatchBoard rows={rows} role={role} contacts={contacts} alerts={alerts} upcoming={upcoming} />}
+                {view === "orders" && <OrdersView rows={rows} alerts={alerts} upcoming={upcoming} role={activeRole} contacts={contacts} focus={focus} />}
+                {view === "kitchen" && <KitchenBoard rows={rows} role={activeRole} alerts={alerts} upcoming={upcoming} onOpenOrders={openOrders} />}
+                {view === "dispatch" && <DispatchBoard rows={rows} role={activeRole} contacts={contacts} alerts={alerts} upcoming={upcoming} />}
                 {(view === "menu" || view === "settings" || view === "areas") && <ManagementView view={view} />}
               </motion.div>
             </AnimatePresence>

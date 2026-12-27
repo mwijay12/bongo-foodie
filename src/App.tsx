@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { createHashRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import Shell from "./components/Shell";
@@ -14,10 +14,10 @@ import { OrderPage, OrdersPage } from "./pages/Orders";
 
 /** The kitchen desk is its own app at /admin. Old #/admin links are sent there. */
 function AdminRedirect() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.location.replace("/admin");
   }, []);
-  return <section className="gate"><p>BongoFoodie Kitchen... <a className="link" href="/admin">Open /admin</a></p></section>;
+  return null;
 }
 
 /** Hash addresses, because the build is one HTML file and must survive a refresh on any host. */

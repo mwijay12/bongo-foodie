@@ -14,7 +14,7 @@ export const ROLE_LABEL: Record<Role, { sw: string; en: string }> = {
   admin: { sw: "Msimamizi", en: "Admin" },
   cook: { sw: "Mpishi", en: "Cook" },
   driver: { sw: "Dereva", en: "Driver" },
-  waiter: { sw: "Mpishi / dereva", en: "Cook & driver" },
+  waiter: { sw: "Mhudumu", en: "Waiter" },
 };
 
 type SavedAdmin = Pick<AdminState, "overrides" | "custom" | "hidden" | "settings" | "disabledAreas">;

@@ -1,5 +1,5 @@
 /* BongoFoodie service worker: keeps the app shell and icons, never private or API data. */
-const VERSION = "bongo-shell-v1";
+const VERSION = "bongo-shell-v2";
 const SHELL = `${VERSION}`;
 const PRECACHE = [
   "/",
