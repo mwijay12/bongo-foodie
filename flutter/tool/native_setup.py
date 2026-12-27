@@ -234,8 +234,8 @@ def android_firebase() -> None:
     if settings.exists():
         s = settings.read_text()
         if "google-services" not in s:
-            s = re.sub(r'(id\("dev\.flutter\.flutter-plugin-loader"[^)]*\))',
-                       r'\1\n    id("com.google.gms.google-services") version "4.4.2" apply false',
+            s = re.sub(r'(id\("dev\.flutter\.flutter-plugin-loader"[^\n]*)',
+                       r'\1\n    id("com.google.gms.google-services") version "4.6.0" apply false',
                        s, count=1)
             settings.write_text(s)
             print("✓ google-services plugin (settings.gradle.kts)")
@@ -243,7 +243,7 @@ def android_firebase() -> None:
     if gradle.exists():
         g = gradle.read_text()
         if 'id("com.google.gms.google-services")' not in g:
-            g = re.sub(r'(id\("dev\.flutter\.flutter-gradle-plugin"[^)]*\))',
+            g = re.sub(r'(id\("dev\.flutter\.flutter-gradle-plugin"[^\n]*)',
                        r'\1\n    id("com.google.gms.google-services")', g, count=1)
             gradle.write_text(g)
             print("✓ google-services plugin (app/build.gradle.kts)")
