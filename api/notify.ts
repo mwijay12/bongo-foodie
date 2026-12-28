@@ -1,6 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createTransport } from "nodemailer";
-import areas from "../src/data/areas.json";
 
 /**
  * Heads-up to the kitchen when an order arrives or a customer writes in the order chat,
@@ -14,7 +13,7 @@ const DOCS = "https://firestore.googleapis.com/v1/projects/bongofoodie/databases
 const DEFAULT_APP_URL = "https://bongo-foodie.vercel.app";
 const DEFAULT_SUPPORT_EMAIL = "info@tanzaniareach.com";
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-const AREA_NAMES = new Map((areas as { id: string; name: string }[]).map((a) => [a.id, a.name]));
+const AREA_NAMES = new Map<string, string>([["gongo-la-mboto", "Gongo la Mboto"], ["chang-ombe", "Chang'ombe"]]);
 
 type Fields = Record<string, unknown>;
 type Lang = "sw" | "en";
