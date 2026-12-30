@@ -8,12 +8,7 @@ import { CityBase, clamp, lerp, smooth, T, type CityOptions } from "./base";
 import { loadDar, type DarData } from "./dar";
 import { crows, dhow, ferry, hookGeometry, letterMaterial, plateBack, plateMaterial, stemGeometry } from "./parts";
 import { mixTheme, THEMES } from "./themes";
-
-/** One full orbit around the word is one day in Dar. Measured in viewport heights of scroll. */
-export const STORY = { hold: 0.2, travel: 0.9, rest: 0.6, chapters: 4 };
-const SEG = STORY.travel + STORY.rest;
-export const STORY_END = STORY.hold + SEG * STORY.chapters;
-export const chapterRest = (i: number) => STORY.hold + SEG * i + STORY.travel + 0.12;
+import { SEG, STORY } from "./story";
 
 /** The word stands in the Indian Ocean, off Ocean Road, facing the open sea. */
 const O = new Vector3(24.5, 0, -7.6);

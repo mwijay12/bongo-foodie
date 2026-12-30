@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { anyDish, plateOf } from "../data/menu";
 import { useCopy } from "../i18n/copy";
-import { calm, gsap, holdScroll, settleScroll, useNow } from "../lib/motion";
+import { calm, holdScroll, loadGsap, settleScroll, useNow } from "../lib/motion";
 import { useInstall } from "../lib/pwa";
 import { CONTACT, whatsapp } from "../lib/shop";
 import { clock, darTime, isOpen, phaseOf } from "../lib/time";
@@ -51,7 +51,7 @@ function Nav() {
     holdScroll(true);
     document.documentElement.classList.add("held");
     const el = panel.current!;
-    if (!calm()) gsap.fromTo(el.querySelectorAll("li"), { yPercent: 70, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.55, stagger: 0.045, delay: 0.12, ease: "power3.out" });
+    if (!calm()) void loadGsap().then((gsap) => { if (el.isConnected) gsap.fromTo(el.querySelectorAll("li"), { yPercent: 70, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.55, stagger: 0.045, delay: 0.12, ease: "power3.out" }); });
     el.querySelector("a")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -90,8 +90,8 @@ function Nav() {
         {canInstall && (
           <button type="button" className="nav-install" onClick={() => void install()} aria-label={t.app.installBtn} title={t.app.installBtn}>{icons.install}</button>
         )}
-        <button type="button" className="lang" onClick={flip} aria-label={t.nav.lang}>
-          <span aria-hidden="true" data-on={lang === "sw"}>SW</span><span aria-hidden="true" data-on={lang === "en"}>EN</span>
+        <button type="button" className="lang" onClick={flip} aria-label={`SW EN — ${t.nav.lang}`}>
+          <span aria-hidden="true" data-on={lang === "sw"}>SW</span>{" "}<span aria-hidden="true" data-on={lang === "en"}>EN</span>
         </button>
         <NavLink to="/oda" className="nav-text" viewTransition>{t.nav.orders}</NavLink>
         <NavLink to="/akaunti" className="nav-text" viewTransition>{t.nav.me}</NavLink>

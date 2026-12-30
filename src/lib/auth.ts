@@ -1,31 +1,62 @@
-import {
-  GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signOut,
-  type Unsubscribe, type User,
-} from "firebase/auth";
-import { app } from "./firebase";
+import type { Auth, Unsubscribe, User } from "firebase/auth";
+import { loadApp } from "./firebase";
 
-export const auth = getAuth(app);
+/*
+ * Auth is needed only by the account page, the kitchen desk and the order
+ * book watcher — so the SDK (and its popup machinery) loads on first use
+ * instead of sitting in the home page's first download.
+ */
+type FbAuth = typeof import("firebase/auth");
 
-const provider = new GoogleAuthProvider();
-provider.setCustomParameters({ prompt: "select_account" });
+interface AuthBundle {
+  auth: Auth;
+  f: FbAuth;
+  provider: InstanceType<FbAuth["GoogleAuthProvider"]>;
+}
+
+let bundleP: Promise<AuthBundle> | null = null;
+function bundle(): Promise<AuthBundle> {
+  return (bundleP ??= (async () => {
+    const f = await import("firebase/auth");
+    const app = await loadApp();
+    const provider = new f.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    return { auth: f.getAuth(app), f, provider };
+  })());
+}
 
 /** Tells the app who is signed in. The null callback runs when the popup is closed or the session ends. */
 export function watchAuth(onUser: (user: User | null) => void): Unsubscribe {
-  return onAuthStateChanged(
-    auth,
-    (user) => onUser(user),
-    (e) => {
-      console.error(e);
-      onUser(null);
-    },
-  );
+  let dead = false;
+  let unsub: Unsubscribe | undefined;
+  (async () => {
+    const { auth, f } = await bundle();
+    if (dead) return;
+    unsub = f.onAuthStateChanged(
+      auth,
+      (user) => onUser(user),
+      (e) => {
+        console.error(e);
+        onUser(null);
+      },
+    );
+  })().catch((e) => {
+    console.error(e);
+    onUser(null);
+  });
+  return () => {
+    dead = true;
+    unsub?.();
+  };
 }
 
 export async function signInWithGoogle(): Promise<User> {
-  const cred = await signInWithPopup(auth, provider);
+  const { auth, f, provider } = await bundle();
+  const cred = await f.signInWithPopup(auth, provider);
   return cred.user;
 }
 
 export async function signOutGoogle(): Promise<void> {
-  await signOut(auth);
+  const { auth, f } = await bundle();
+  await f.signOut(auth);
 }

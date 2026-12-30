@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 
 import { Link, type LinkProps } from "react-router";
 import { ADDONS, ALLERGENS, anyDish, plateOf, tsh, type Dish } from "../data/menu";
 import { useCopy } from "../i18n/copy";
-import { calm, flyToCart, gsap, useSeen } from "../lib/motion";
+import { calm, flyToCart, loadGsap, useSeen } from "../lib/motion";
 import { useCart, useMe, useToast } from "../store";
 
 /** Internal link. The next page opens as a growing dot from the point you pressed. */
@@ -79,12 +79,21 @@ export function Title({ as: Tag = "h2", text, plates, className = "", id, instan
   useEffect(() => {
     if (calm() || !ref.current || !(seen || instant)) return;
     const el = ref.current;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(".wi", { yPercent: 105 }, { yPercent: 0, duration: 0.95, stagger: 0.07, ease: "power4.out", clearProps: "transform" });
-      const dots = el.querySelectorAll(".d");
-      if (dots.length) gsap.fromTo(dots, { "--s": 0, "--drop": "-0.9em" }, { "--s": 1, "--drop": "0em", duration: 0.75, stagger: 0.06, delay: 0.35, ease: "bounce.out" });
-    }, el);
-    return () => ctx.revert();
+    let dead = false;
+    let revert = () => {};
+    void loadGsap().then((gsap) => {
+      if (dead) return;
+      const ctx = gsap.context(() => {
+        gsap.fromTo(".wi", { yPercent: 105 }, { yPercent: 0, duration: 0.95, stagger: 0.07, ease: "power4.out", clearProps: "transform" });
+        const dots = el.querySelectorAll(".d");
+        if (dots.length) gsap.fromTo(dots, { "--s": 0, "--drop": "-0.9em" }, { "--s": 1, "--drop": "0em", duration: 0.75, stagger: 0.06, delay: 0.35, ease: "bounce.out" });
+      }, el);
+      revert = () => ctx.revert();
+    });
+    return () => {
+      dead = true;
+      revert();
+    };
   }, [seen, instant, ref, text]);
   return (
     <Tag ref={ref as Ref<HTMLHeadingElement>} id={id} className={`dsp ${className}`} data-wait={!seen && !instant}>

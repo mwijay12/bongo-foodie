@@ -207,8 +207,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 4px
 .hero { position: absolute; inset: auto var(--m) clamp(1rem, 3vh, 2.2rem); display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; opacity: calc(1 - var(--gone)); transform: translateY(calc(var(--gone) * -3rem)); transition: opacity 0.1s linear; pointer-events: none; }
 .hero > * { pointer-events: auto; }
 .stage[data-ready="false"] .hero { visibility: hidden; }
-.stage[data-ready="true"] .hero > * { animation: arrive 1s var(--e) 1.15s backwards; }
-.stage[data-ready="true"] .hero > * + * { animation-delay: 1.35s; }
+.stage[data-ready="true"] .hero > * { animation: arrive 1s var(--e) 0.25s backwards; }
+.stage[data-ready="true"] .hero > * + * { animation-delay: 0.45s; }
 @keyframes arrive { from { opacity: 0; transform: translateY(3.5rem); } }
 .hero h1 { flex: none; font-size: min(14.5vw, 25svh); line-height: 0.78; color: var(--on); padding-bottom: 0.05em; white-space: nowrap; }
 .sign { width: min(31rem, 36vw); display: grid; gap: 0.7rem; padding: 1.15rem 1.35rem; background: var(--white); line-height: 1.4; }

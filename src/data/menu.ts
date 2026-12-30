@@ -19,20 +19,6 @@ export const PLATE: Record<string, string> = {
   samaki, nyama, pilau, mishkaki, "chipsi-mayai": chipsi, "wali-nazi": wali, "kuku-chapati": kuku, burger, pizza, juisi, stoney,
 };
 
-/** The build inlines images as data URLs. Blob URLs keep the DOM light and let the browser cache the decode. */
-export async function preparePlates() {
-  await Promise.all(
-    Object.entries(PLATE).map(async ([id, src]) => {
-      if (!src.startsWith("data:")) return;
-      try {
-        PLATE[id] = URL.createObjectURL(await (await fetch(src)).blob());
-      } catch {
-        /* the data URL still works */
-      }
-    }),
-  );
-}
-
 export type Category = "vitafunwa" | "choma" | "wali" | "mchuzi" | "maalum" | "vinywaji";
 export const CATEGORIES: { id: Category; name: Bi }[] = [
   { id: "choma", name: { sw: "Choma", en: "Grill" } },

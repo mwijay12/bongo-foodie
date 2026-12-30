@@ -4,7 +4,7 @@ import { loadDar, U } from "../city/dar";
 import type { Pad, RamaniScene } from "../city/RamaniScene";
 import { area, KITCHEN, routeOf } from "../data/areas";
 import { useCopy } from "../i18n/copy";
-import { calm, gsap } from "../lib/motion";
+import { calm, loadGsap } from "../lib/motion";
 import { darTime, phaseOf, type PhaseId } from "../lib/time";
 
 export function hasWebGL() {
@@ -52,6 +52,8 @@ export function useCity<S extends CityBase>(create: (canvas: HTMLCanvasElement) 
         ro.observe(el);
         const io = new IntersectionObserver(([e]) => (s.running = e.isIntersecting));
         io.observe(el);
+        const gsap = await loadGsap();
+        if (dead) return s.dispose();
         let last = gsap.ticker.time;
         const tick = (t: number) => {
           s.update(t - last);
@@ -72,6 +74,8 @@ export function useCity<S extends CityBase>(create: (canvas: HTMLCanvasElement) 
     };
 
     let wake: IntersectionObserver | null = null;
+    let idleId = 0;
+    let idleOn = true;
     if (lazy) {
       wake = new IntersectionObserver(([e]) => {
         if (!e.isIntersecting) return;
@@ -79,10 +83,19 @@ export function useCity<S extends CityBase>(create: (canvas: HTMLCanvasElement) 
         start();
       }, { rootMargin: "300px" });
       wake.observe(el);
-    } else start();
+    } else if (typeof window.requestIdleCallback === "function") {
+      // The city is decoration over a page that must paint first: build it
+      // when the main thread breathes, at the latest a couple of seconds in.
+      idleId = window.requestIdleCallback(() => { if (!dead) start(); }, { timeout: 2000 });
+    } else {
+      idleOn = false;
+      idleId = window.setTimeout(() => { if (!dead) start(); }, 300);
+    }
 
     return () => {
       dead = true;
+      if (idleOn && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
+      else window.clearTimeout(idleId);
       wake?.disconnect();
       stop();
       live?.dispose();

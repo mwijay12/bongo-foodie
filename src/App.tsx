@@ -1,16 +1,25 @@
-import { useLayoutEffect } from "react";
+import { Suspense, lazy, useLayoutEffect } from "react";
 import { createHashRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import Shell from "./components/Shell";
-import CartPage from "./pages/Cart";
-import Checkout from "./pages/Checkout";
-import ChefPage from "./pages/Chef";
-import DishPage from "./pages/DishPage";
-import Home from "./pages/Home";
-import { AccountPage, AppPage, DarPage, HelpPage } from "./pages/Info";
-import Lost from "./pages/Lost";
-import MenuPage from "./pages/Menu";
-import { OrderPage, OrdersPage } from "./pages/Orders";
+
+/*
+ * Pages load when their route is first opened, so the home page download
+ * carries only the shell, the story and the shop's everyday code.
+ */
+const Home = lazy(() => import("./pages/Home"));
+const MenuPage = lazy(() => import("./pages/Menu"));
+const DishPage = lazy(() => import("./pages/DishPage"));
+const CartPage = lazy(() => import("./pages/Cart"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const OrdersPage = lazy(() => import("./pages/Orders").then((m) => ({ default: m.OrdersPage })));
+const OrderPage = lazy(() => import("./pages/Orders").then((m) => ({ default: m.OrderPage })));
+const ChefPage = lazy(() => import("./pages/Chef"));
+const DarPage = lazy(() => import("./pages/Info").then((m) => ({ default: m.DarPage })));
+const AppPage = lazy(() => import("./pages/Info").then((m) => ({ default: m.AppPage })));
+const HelpPage = lazy(() => import("./pages/Info").then((m) => ({ default: m.HelpPage })));
+const AccountPage = lazy(() => import("./pages/Info").then((m) => ({ default: m.AccountPage })));
+const Lost = lazy(() => import("./pages/Lost"));
 
 /** The kitchen desk is its own app at /admin. Old #/admin links are sent there. */
 function AdminRedirect() {
@@ -20,7 +29,7 @@ function AdminRedirect() {
   return null;
 }
 
-/** Hash addresses, because the build is one HTML file and must survive a refresh on any host. */
+/** Hash addresses keep every link working on any host and through a hard refresh. */
 const router = createHashRouter([
   {
     element: <Shell />,
@@ -44,5 +53,9 @@ const router = createHashRouter([
 ]);
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <Suspense fallback={null}>
+      <RouterProvider router={router} />
+    </Suspense>
+  );
 }

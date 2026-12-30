@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router";
-import { chapterRest, STORY_END, type JijiScene } from "../city/JijiScene";
+import type { JijiScene } from "../city/JijiScene";
+import { chapterRest, STORY_END } from "../city/story";
 import CityMap, { cityOptions, useCity } from "../components/City";
 import { PHASE_COLOR } from "../components/Logo";
 import { A, BtnLink, Btn, carryPlate, Dots, Rings, Title, useAdd } from "../components/ui";
 import { AREAS, area, DISTRICTS, rideMinutes } from "../data/areas";
 import { AFRICAN, anyDish, plateOf, sunDishes, tsh } from "../data/menu";
 import { useCopy } from "../i18n/copy";
-import { booting, bootLeave, bootStep } from "../lib/boot";
+import { booting, bootLeave, bootStep, type Ring } from "../lib/boot";
 import { scrollToY, useNow } from "../lib/motion";
 import { clock, CLOSE_HOUR, darTime, isOpen, OPEN_HOUR, PHASES } from "../lib/time";
 import { useAdmin, useMe } from "../store";
@@ -26,20 +27,51 @@ function Story() {
     (await import("../city/JijiScene")).JijiScene.create(c, cityOptions(), SUN.map((d) => plateOf(d)), bootStep),
   );
 
-  // The loader hands its four rings to the scene, where they become plates
-  useEffect(() => {
-    let late = 0;
-    const leave = async (how: "sky" | "iris") => {
-      const rings = await bootLeave(how);
+  // The loader hands its four rings to the scene, where they become plates.
+  // The reveal no longer waits for the 3D city: fonts gate it (capped), and
+  // the city joins the dance whenever its chunk lands, over a page already alive.
+  const leftRef = useRef(false);
+  const ringsRef = useRef<Ring[] | null>(null);
+  const sceneRef = useRef<JijiScene | null>(null);
+  const leave = useCallback(async (how: "sky" | "iris") => {
+    if (leftRef.current) return;
+    leftRef.current = true;
+    const rings = await bootLeave(how);
+    ringsRef.current = rings;
+    setReady(true);
+    const s = sceneRef.current;
+    if (s) {
       const box = host.current?.getBoundingClientRect();
-      scene?.intro(rings && box ? rings.map((o) => ({ x: o.x - box.left, y: o.y - box.top, r: o.r })) : null);
-      setReady(true);
-    };
-    if (scene) leave("sky");
-    else if (failed) leave("iris");
-    else late = window.setTimeout(() => leave("iris"), 15_000);
-    return () => window.clearTimeout(late);
-  }, [scene, failed, host]);
+      s.intro(rings && box ? rings.map((o) => ({ x: o.x - box.left, y: o.y - box.top, r: o.r })) : null);
+    }
+  }, [host]);
+
+  useEffect(() => {
+    let dead = false;
+    (async () => {
+      await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
+      if (dead) return;
+      bootStep();
+      void leave("iris");
+    })();
+    return () => { dead = true; };
+  }, [leave]);
+
+  useEffect(() => {
+    if (failed) void leave("iris");
+  }, [failed, leave]);
+
+  useEffect(() => {
+    if (!scene) return;
+    sceneRef.current = scene;
+    if (!leftRef.current) {
+      void leave("sky");
+      return;
+    }
+    const rings = ringsRef.current;
+    const box = host.current?.getBoundingClientRect();
+    scene.intro(rings && box ? rings.map((o) => ({ x: o.x - box.left, y: o.y - box.top, r: o.r })) : null);
+  }, [scene, leave, host]);
 
   useEffect(() => {
     if (!scene) return;

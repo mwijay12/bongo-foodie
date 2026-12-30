@@ -1,5 +1,5 @@
 /* BongoFoodie service worker: keeps the app shell and icons, never private or API data. */
-const VERSION = "bongo-shell-v2";
+const VERSION = "bongo-shell-v3";
 const SHELL = `${VERSION}`;
 const PRECACHE = [
   "/",
@@ -52,7 +52,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
-  // Never touch Firebase, auth, Google or any cross-origin request. Only the shell and its icons.
+  // Never touch Firebase, auth, Google or any cross-origin request. Only the shell, hashed assets and icons.
   if (req.mode === "navigate") {
     event.respondWith(
       (async () => {
@@ -73,7 +73,7 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  const cacheable = url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest" || url.pathname === "/favicon.ico";
+  const cacheable = url.pathname.startsWith("/assets/") || url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest" || url.pathname === "/favicon.ico";
   if (!cacheable) return;
   event.respondWith(
     (async () => {

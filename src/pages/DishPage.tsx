@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { A, allergyLine, Btn, BtnLink, carryPlate, Dots, Spice, Star, Stepper, Title, Tower, useAdd } from "../components/ui";
 import { ADDONS, dish, MENU, plateOf, tsh } from "../data/menu";
 import { useCopy } from "../i18n/copy";
-import { calm, gsap } from "../lib/motion";
+import { calm, loadGsap } from "../lib/motion";
 import { unitPrice } from "../lib/shop";
 import { useAdmin, useCart } from "../store";
 import Lost from "./Lost";
@@ -33,7 +33,7 @@ function SpinPlate({ id, alt }: { id: string; alt: string }) {
       if (d > 180) d -= 360;
       if (d < -180) d += 360;
       turn += d;
-      speed = gsap.utils.clamp(-540, 540, (d / Math.max(8, e.timeStamp - at)) * 1000);
+      speed = Math.max(-540, Math.min(540, (d / Math.max(8, e.timeStamp - at)) * 1000));
       last = a;
       at = e.timeStamp;
     };
@@ -51,9 +51,16 @@ function SpinPlate({ id, alt }: { id: string; alt: string }) {
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
-    gsap.ticker.add(tick);
+    let dead = false;
+    let g: Awaited<ReturnType<typeof loadGsap>> | null = null;
+    void loadGsap().then((gsap) => {
+      if (dead) return;
+      g = gsap;
+      gsap.ticker.add(tick);
+    });
     return () => {
-      gsap.ticker.remove(tick);
+      dead = true;
+      g?.ticker.remove(tick);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
