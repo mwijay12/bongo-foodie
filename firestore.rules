@@ -8,7 +8,21 @@ service cloud.firestore {
 
     /* Gmail accounts that may run the kitchen. Keep in step with src/lib/staff.ts. */
     function staff() {
-      return request.auth != null && request.auth.token.email in [
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email in [
+          'davidbyanmwijage@gmail.com',
+          'mwijaydavie@gmail.com'
+        ]
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.auth_time is int
+        && request.auth.token.auth_time > request.time.seconds - 28800;
+    }
+
+    /* Only administrators can read or sign the finance ledger. */
+    function admin() {
+      return staff() && request.auth.token.email in [
         'davidbyanmwijage@gmail.com',
         'mwijaydavie@gmail.com'
       ];
@@ -70,13 +84,20 @@ service cloud.firestore {
       }
     }
 
-    /* ---------- order contacts: name, phone and landmark, kept apart from the order ---------- */
+    /* ---------- order contacts: name, phone and landmark, plus an optional receipt email, kept apart from the order ---------- */
 
     function validContact(orderId, d) {
-      return keysOnly(d, ['name', 'phone', 'landmark'])
+      return d.keys().hasAll(['name', 'phone', 'landmark'])
+        && d.keys().hasOnly(['name', 'phone', 'landmark', 'email', 'lang'])
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 100
         && d.phone is string && d.phone.matches('[+]255[67][0-9]{8}')
         && d.landmark is string && d.landmark.size() >= 6 && d.landmark.size() <= 300
+        && d.get('email', '') is string && d.get('email', '').size() <= 120
+        && (d.get('email', '') == '' || (
+          d.get('email', '').matches('^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$')
+          && (d.get('lang', '') == 'sw' || d.get('lang', '') == 'en')
+        ))
+        && (!d.keys().hasAny(['lang']) || d.get('lang', '') in ['sw', 'en'])
         && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.id == orderId;
     }
 
@@ -132,16 +153,67 @@ service cloud.firestore {
     /* ---------- dish photos: one document each, so the menu stays small ---------- */
 
     function validDishImage(dishId, d) {
-      return dishId.size() <= 60
+      return dishId.matches('^[A-Za-z0-9_-]{1,60}$')
         && keysOnly(d, ['image'])
-        && d.image is string && d.image.size() <= 900000
-        && d.image.matches('data:image/.*');
+        && d.image is string
+        && (
+          (d.image.size() <= 900000 && d.image.matches('data:image/.*'))
+          || (d.image.size() <= 500 && d.image.matches('^https://res[.]cloudinary[.]com/[A-Za-z0-9_-]+/image/upload/[A-Za-z0-9_./?=&%:-]+$'))
+        );
     }
 
     match /dishImages/{dishId} {
       allow read: if true;
       allow create, update: if staff() && validDishImage(dishId, request.resource.data);
       allow delete: if staff();
+    }
+
+    /* ---------- finance ledger: verified, freshly signed-in admins only ---------- */
+
+    function validFinanceCategory(kind, category) {
+      return (kind == 'income' && category in ['catering', 'wholesale', 'delivery', 'other_income'])
+        || ((kind == 'expense' || kind == 'petty_spend') && category in [
+          'ingredients', 'packaging', 'transport', 'wages', 'rent', 'utilities',
+          'marketing', 'repairs', 'supplies', 'other_expense'
+        ])
+        || (kind == 'petty_topup' && category == 'petty_topup');
+    }
+
+    function validFinanceEntry(entryId, d) {
+      return keysOnly(d, ['id', 'at', 'kind', 'amount', 'category', 'account', 'method', 'note', 'ref', 'createdBy', 'createdAt', 'voidedAt', 'voidedBy', 'voidReason'])
+        && entryId.matches('^[A-Za-z0-9_-]{6,64}$')
+        && d.id == entryId
+        && d.at is number && d.at >= 1600000000000 && d.at <= 4102444800000
+        && d.kind in ['income', 'expense', 'petty_topup', 'petty_spend']
+        && d.amount is number && d.amount > 0 && d.amount <= 1000000000
+        && d.category is string && validFinanceCategory(d.kind, d.category)
+        && d.account is string
+        && ((d.kind == 'petty_spend' && d.account == 'petty')
+          || (d.kind == 'petty_topup' && d.account in ['cash', 'lipa', 'bank'])
+          || ((d.kind == 'income' || d.kind == 'expense') && d.account in ['cash', 'lipa', 'bank']))
+        && d.method is string && d.method in ['cash', 'lipa', 'bank', 'other']
+        && d.note is string && d.note.size() <= 240
+        && d.ref is string && d.ref.size() <= 48
+        && d.createdBy == request.auth.token.email.lower()
+        && d.createdAt is number && d.createdAt >= 1600000000000 && d.createdAt <= 4102444800000
+        && d.voidedAt == null && d.voidedBy == '' && d.voidReason == '';
+    }
+
+    function validFinanceVoid(before, after) {
+      return before.voidedAt == null
+        && after.diff(before).affectedKeys().hasOnly(['voidedAt', 'voidedBy', 'voidReason'])
+        && after.diff(before).affectedKeys().size() == 3
+        && after.voidedAt is number && after.voidedAt >= 1600000000000 && after.voidedAt <= 4102444800000
+        && after.voidedBy == request.auth.token.email.lower()
+        && after.voidReason is string && after.voidReason.size() >= 3 && after.voidReason.size() <= 160;
+    }
+
+    match /financeEntries/{entryId} {
+      allow read: if admin();
+      allow create: if admin() && validFinanceEntry(entryId, request.resource.data);
+      /* Entries are never deleted or edited: a mistake is reversed with a void stamp. */
+      allow update: if admin() && validFinanceVoid(resource.data, request.resource.data);
+      allow delete: if false;
     }
 
     /* Anything not named above stays shut. */

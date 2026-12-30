@@ -65,7 +65,8 @@ const sw = {
     shut: "Jiko limefungwa sasa, kwa hiyo chagua muda wa kufikishiwa.",
     cash: "Taslimu", cashSub: "Unalipa chakula kikifika", lipa: "Lipa Namba", lipaSub: "Jiko linakutumia namba kwenye ujumbe wa oda",
     place: (s: string) => `Weka oda, ${s}`, after: "Oda yako inaingia jikoni mara moja. Tuma ujumbe kwenye ukurasa wa oda ukipenda maelezo ya malipo.",
-    errors: { area: "Chagua mtaa wako.", landmark: "Andika mahali kwa herufi 6 au zaidi, ili dereva akupate.", name: "Andika jina lako.", phone: "Andika namba ya Tanzania, mfano 0712 345 678.", slot: "Chagua muda." },
+    emailToggle: "Nitumie risiti kwa barua pepe", emailToggleHint: "Hiari. Ondoa alama kama hutaki barua pepe.", email: "Barua pepe", emailPlaceholder: "jina@gmail.com", emailHint: "Tunatumia barua pepe hii kwa risiti za oda zako pekee.",
+    errors: { area: "Chagua mtaa wako.", landmark: "Andika mahali kwa herufi 6 au zaidi, ili dereva akupate.", name: "Andika jina lako.", phone: "Andika namba ya Tanzania, mfano 0712 345 678.", email: "Andika barua pepe sahihi, mfano jina@gmail.com.", slot: "Chagua muda." },
     fix: (n: number) => (n === 1 ? "Kuna sehemu moja ya kurekebisha." : `Kuna sehemu ${n} za kurekebisha.`),
   },
   order: {
@@ -198,7 +199,8 @@ const en: Copy = {
     shut: "The kitchen is closed right now, so pick a delivery time.",
     cash: "Cash", cashSub: "You pay when the food arrives", lipa: "Lipa Namba", lipaSub: "The kitchen sends you the number in an order message",
     place: (s) => `Place order, ${s}`, after: "Your order goes into the kitchen straight away. Message the kitchen from the order page if you need payment details.",
-    errors: { area: "Pick your area.", landmark: "Describe the place in 6 letters or more so the driver can find you.", name: "Enter your name.", phone: "Enter a Tanzanian number, for example 0712 345 678.", slot: "Pick a time." },
+    emailToggle: "Email me the receipt", emailToggleHint: "Optional. Untick it if you do not want an email.", email: "Email", emailPlaceholder: "name@example.com", emailHint: "We only use this address for your order receipts.",
+    errors: { area: "Pick your area.", landmark: "Describe the place in 6 letters or more so the driver can find you.", name: "Enter your name.", phone: "Enter a Tanzanian number, for example 0712 345 678.", email: "Enter a valid email address, for example name@example.com.", slot: "Pick a time." },
     fix: (n) => (n === 1 ? "One field needs fixing." : `${n} fields need fixing.`),
   },
   order: {

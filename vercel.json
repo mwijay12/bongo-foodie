@@ -11,7 +11,8 @@
   ],
   "functions": {
     "api/notify.ts": { "maxDuration": 10 },
-    "api/ai.ts": { "maxDuration": 30 }
+    "api/ai.ts": { "maxDuration": 30 },
+    "api/upload.ts": { "maxDuration": 30 }
   },
   "rewrites": [
     { "source": "/admin", "destination": "/admin/index.html" },

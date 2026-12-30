@@ -20,6 +20,15 @@ export const PLATE: Record<string, string> = {
 };
 
 export type Category = "vitafunwa" | "choma" | "wali" | "mchuzi" | "maalum" | "vinywaji";
+
+const CATEGORY_PLATE: Record<Category, string> = {
+  vitafunwa: "chipsi-mayai",
+  choma: "mishkaki",
+  wali: "pilau",
+  mchuzi: "samaki",
+  maalum: "burger",
+  vinywaji: "juisi",
+};
 export const CATEGORIES: { id: Category; name: Bi }[] = [
   { id: "choma", name: { sw: "Choma", en: "Grill" } },
   { id: "wali", name: { sw: "Wali na pilau", en: "Rice & pilau" } },
@@ -262,6 +271,7 @@ export function cleanMenu(rawOverrides: unknown, rawCustom: unknown): { override
   for (const [id, patch] of Object.entries(patches)) {
     const base = BASE_BY_ID.get(id);
     if (!base || !isObj(patch)) continue;
+    if (patch.id !== undefined && patch.id !== id) continue;
     const clean = sanitizeDish({ ...base, ...patch }, base);
     if (clean) overrides[id] = clean;
   }
@@ -288,8 +298,8 @@ let byId = new Map(BASE_BY_ID);
 export const dish = (id: string) => byId.get(id);
 /** Any dish, even one hidden from the menu (for admin screens and fallbacks). */
 export const anyDish = (id: string) => byAllId.get(id);
-/** Photo for a dish: the admin's replacement if there is one, else the built-in plate. */
-export const plateOf = (d: Dish) => d.image ?? PLATE[d.id] ?? "";
+/** Photo for a dish: the admin's replacement if there is one, else the built-in plate, else a category plate. */
+export const plateOf = (d: Dish) => d.image ?? PLATE[d.id] ?? PLATE[CATEGORY_PLATE[d.cat]] ?? PLATE.pilau ?? "";
 
 /** Applies the admin's edits: changed details, new dishes, hidden ones and replacement photos. */
 export function setMenuData(overrides: Record<string, Partial<Dish>>, custom: Dish[], hidden: string[], images: Record<string, string> = {}) {

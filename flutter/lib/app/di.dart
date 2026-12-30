@@ -11,7 +11,7 @@ import 'strings.dart';
 final menuRepoProvider = Provider<MenuRepository>((_) => MenuRepository());
 final orderRepoProvider = Provider<OrderRepository>(
     (ref) => OrderRepository(ref.watch(menuRepoProvider)));
-final authRepoProvider = Provider<AuthRepository>((_) => AuthRepository());
+final authRepoProvider = ChangeNotifierProvider<AuthRepository>((_) => AuthRepository());
 
 /// ── Settings (language / dark / area / points) ──────────────────────────────
 class SettingsState {

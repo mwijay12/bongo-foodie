@@ -196,10 +196,12 @@ def android_signing() -> None:
         print("Signing: no signing/key.properties — debug signing stays")
         return
     shutil.copy2(props_src, ROOT / "android" / "key.properties")
-    block = """    val bfSigningProps = java.util.Properties()
+    if "import java.util.Properties" not in text:
+        text = "import java.util.Properties\n\n" + text
+    block = """    val bfSigningProps = Properties()
     val bfSigningFile = rootProject.file("key.properties")
     val bfHasSigning = bfSigningFile.exists()
-    if (bfHasSigning) bfSigningProps.load(bfSigningFile.inputStream())
+    if (bfHasSigning) bfSigningFile.inputStream().use { bfSigningProps.load(it) }
     signingConfigs {
         create("release") {
             if (bfHasSigning) {
@@ -228,14 +230,17 @@ def android_firebase() -> None:
         print("Firebase: no flutter/google-services.json — skipped (see FIREBASE.md)")
         return
     app_dir = ROOT / "android" / "app"
+    if not app_dir.exists():
+        print("Firebase: no android/app scaffold — skipped")
+        return
     shutil.copy2(src, app_dir / "google-services.json")
     print("✓ google-services.json -> android/app/")
     settings = ROOT / "android" / "settings.gradle.kts"
     if settings.exists():
         s = settings.read_text()
         if "google-services" not in s:
-            s = re.sub(r'(id\("dev\.flutter\.flutter-plugin-loader"[^)]*\))',
-                       r'\1\n    id("com.google.gms.google-services") version "4.4.2" apply false',
+            s = re.sub(r'(id\("dev\.flutter\.flutter-plugin-loader"[^\n]*)',
+                       r'\1\n    id("com.google.gms.google-services") version "4.6.0" apply false',
                        s, count=1)
             settings.write_text(s)
             print("✓ google-services plugin (settings.gradle.kts)")
@@ -243,7 +248,7 @@ def android_firebase() -> None:
     if gradle.exists():
         g = gradle.read_text()
         if 'id("com.google.gms.google-services")' not in g:
-            g = re.sub(r'(id\("dev\.flutter\.flutter-gradle-plugin"[^)]*\))',
+            g = re.sub(r'(id\("dev\.flutter\.flutter-gradle-plugin"[^\n]*)',
                        r'\1\n    id("com.google.gms.google-services")', g, count=1)
             gradle.write_text(g)
             print("✓ google-services plugin (app/build.gradle.kts)")

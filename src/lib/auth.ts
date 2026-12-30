@@ -50,6 +50,11 @@ export function watchAuth(onUser: (user: User | null) => void): Unsubscribe {
   };
 }
 
+/** The auth instance itself, for callers that need the signed-in user's token. Loads the SDK on first use. */
+export async function loadAuth(): Promise<Auth> {
+  return (await bundle()).auth;
+}
+
 export async function signInWithGoogle(): Promise<User> {
   const { auth, f, provider } = await bundle();
   const cred = await f.signInWithPopup(auth, provider);

@@ -8,7 +8,7 @@ import { AREAS, area } from "../data/areas";
 import { ADDONS, dish, type Lang } from "../data/menu";
 import { cleanStoredOrder, createOrder, readOrderState, updateOrderStatus, type Contact } from "../lib/cloud";
 import { notifyKitchen } from "../lib/notify";
-import { lineKey, MAX_QTY, newOrderId, PROMO, promoState, totals, unitPrice, type Line, type Order } from "../lib/shop";
+import { lineKey, MAX_QTY, newOrderId, normalizeEmail, PROMO, promoState, totals, unitPrice, type Line, type Order } from "../lib/shop";
 import { reportError } from "./toast";
 
 const clampQty = (n: number) => Math.max(1, Math.min(MAX_QTY, Math.round(n) || 1));
@@ -86,14 +86,15 @@ interface Me {
   lang: Lang;
   name: string;
   phone: string;
+  email: string;
   areaId: string;
   landmark: string;
   favourites: string[];
-  patch: (p: Partial<Pick<Me, "lang" | "name" | "phone" | "areaId" | "landmark">>) => void;
+  patch: (p: Partial<Pick<Me, "lang" | "name" | "phone" | "email" | "areaId" | "landmark">>) => void;
   toggleFavourite: (id: string) => void;
   forget: () => void;
 }
-const BLANK = { name: "", phone: "", areaId: "", landmark: "", favourites: [] as string[] };
+const BLANK = { name: "", phone: "", email: "", areaId: "", landmark: "", favourites: [] as string[] };
 export const useMe = create<Me>()(
   persist(
     (set) => ({
@@ -114,6 +115,7 @@ export const useMe = create<Me>()(
           lang: r.lang === "en" ? "en" : "sw",
           name: str(r.name, 100),
           phone: str(r.phone, 20),
+          email: normalizeEmail(str(r.email, 120)) ?? "",
           areaId: AREAS.some((a) => a.id === r.areaId) ? r.areaId! : "",
           landmark: str(r.landmark, 300),
           favourites: (Array.isArray(r.favourites) ? r.favourites : []).filter((id) => dish(id)),
@@ -131,7 +133,7 @@ interface Orders {
   orders: Order[];
   /** Contact details for orders in the book, fetched one by one. */
   contacts: Record<string, Contact>;
-  place: (o: Pick<Order, "name" | "phone" | "areaId" | "landmark" | "slot" | "pay">) => string | null;
+  place: (o: Pick<Order, "name" | "phone" | "areaId" | "landmark" | "slot" | "pay" | "email" | "lang">) => string | null;
   send: (id: string) => void;
   mark: (id: string, what: "receivedAt" | "cancelledAt") => void;
   drop: (id: string) => void;

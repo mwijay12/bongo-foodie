@@ -1,7 +1,7 @@
 name: bongofoodie
 description: "Bongo Foodie — premium Swahili-first food ordering app for Dar es Salaam. Flutter + Firebase (same project as the web app)."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

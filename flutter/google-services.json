@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "421287037357",
+    "project_id": "bongofoodie",
+    "storage_bucket": "bongofoodie.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:421287037357:android:1d214ee33a7c62c18e3924",
+        "android_client_info": {
+          "package_name": "com.bongofoodie.bongofoodie"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "421287037357-s6audiod3n6bjqp5666dr909p65m6lgc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.bongofoodie.bongofoodie",
+            "certificate_hash": "96812716d1be392a8a2574efbe73a81debf1f2f3"
+          }
+        },
+        {
+          "client_id": "421287037357-sdp1g2u5pjt8ien49cnf61o5h58k462s.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBEj4XJDe1X7JC-T3-QFTFv8zjpDDTFNMM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "421287037357-sdp1g2u5pjt8ien49cnf61o5h58k462s.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

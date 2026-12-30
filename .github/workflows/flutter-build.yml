@@ -114,8 +114,8 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: Bongo Foodie v1.0.0
+          tag_name: v1.1.0
+          name: Bongo Foodie v1.1.0
           fail_on_unmatched_files: true
           body: |
             ## 🍽️ Bongo Foodie — Android App
@@ -126,7 +126,12 @@ jobs:
             2. Lifungue — simu inaweza kuomba ruhusa ya "Install unknown apps", iruhusu
             3. Bonyeza **Install** — app itaonekana kama **Bongo Foodie** kwenye simu yako
 
-            > APK hii imesainiwa kwa ufunguo wa majaribio (debug) kwa ajili ya kusakinisha moja kwa moja.
+            Toleo hili limesainiwa kwa ufunguo rasmi (release key) na lina:
+            - Kuingia kwa akaunti ya Google (Ingia na Google)
+            - Menyu, bei na picha mpya zilizowekwa kwenye admin
+            - Oda, ufuatiliaji na malipo yanayosawazishwa na wavuti
+
+            > Kama uliweka toleo la awali la majaribio (debug), **futa app kwanza** kisha sakinisha hili.
             > Kwa Play Store tumia faili la `.aab` kwenye ukurasa wa Actions.
 
             Ladha ya Bongo, mkoani kwako. 🇹🇿

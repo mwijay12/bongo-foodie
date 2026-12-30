@@ -14,7 +14,7 @@ import 'package:flutter/foundation.dart'
 // The Flutter SDK's default instance points at the same database.
 //
 // ⚠ Android/iOS need their own app registrations in the SAME project:
-//   1. Firebase Console → Add app → Android (package: com.bongofoodie.app)
+//   1. Firebase Console → Add app → Android (package: com.bongofoodie.bongofoodie)
 //      → download google-services.json → android/app/google-services.json
 //   2. Add app → iOS (bundle: com.bongofoodie.app)
 //      → download GoogleService-Info.plist → ios/Runner/GoogleService-Info.plist
@@ -24,6 +24,9 @@ import 'package:flutter/foundation.dart'
 // ─────────────────────────────────────────────────────────────────────────────
 
 class DefaultFirebaseOptions {
+  /// Web OAuth client ID used as serverClientId so Google Sign-In returns an idToken.
+  static const googleServerClientId = '421287037357-sdp1g2u5pjt8ien49cnf61o5h58k462s.apps.googleusercontent.com';
+
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) return web;
     switch (defaultTargetPlatform) {
@@ -47,10 +50,10 @@ class DefaultFirebaseOptions {
     storageBucket: 'bongofoodie.firebasestorage.app',
   );
 
-  // TODO: replace after `flutterfire configure` (Android app in same project).
+  // Registered Android app: com.bongofoodie.bongofoodie (SHA-1 + SHA-256 in Firebase).
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCcwncpZgfkebeo7R7gcK8V1plSmy11cB8',
-    appId: '1:421287037357:android:REPLACE_WITH_ANDROID_APP_ID',
+    apiKey: 'AIzaSyBEj4XJDe1X7JC-T3-QFTFv8zjpDDTFNMM',
+    appId: '1:421287037357:android:1d214ee33a7c62c18e3924',
     messagingSenderId: '421287037357',
     projectId: 'bongofoodie',
     storageBucket: 'bongofoodie.firebasestorage.app',

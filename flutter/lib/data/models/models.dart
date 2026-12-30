@@ -79,14 +79,36 @@ class Dish {
       };
 
   /// Apply a Firestore config/menu override patch (web sanitizeDish-lite).
-  Dish copyWith({int? price, String? name, String? image, int? prepMinutes, bool? isPopular}) => Dish(
-        id: id, name: name ?? this.name, nameEn: nameEn, storyLine: storyLine,
-        description: description, ingredients: ingredients,
+  Dish copyWith({
+    int? price,
+    String? name,
+    String? nameEn,
+    String? storyLine,
+    String? description,
+    List<String>? ingredients,
+    String? image,
+    List<String>? periods,
+    String? category,
+    String? chefId,
+    int? kcal,
+    int? prepMinutes,
+    int? spice,
+    List<String>? extras,
+    bool? isPopular,
+    List<String>? allergens,
+  }) => Dish(
+        id: id, name: name ?? this.name, nameEn: nameEn ?? this.nameEn,
+        storyLine: storyLine ?? this.storyLine,
+        description: description ?? this.description,
+        ingredients: ingredients ?? this.ingredients,
         price: price ?? this.price, image: image ?? this.image,
-        periods: periods, category: category, chefId: chefId, rating: rating,
-        kcal: kcal, prepMinutes: prepMinutes ?? this.prepMinutes, spice: spice,
-        variations: variations, extras: extras,
-        isPopular: isPopular ?? this.isPopular, allergens: allergens,
+        periods: periods ?? this.periods, category: category ?? this.category,
+        chefId: chefId ?? this.chefId, rating: rating,
+        kcal: kcal ?? this.kcal, prepMinutes: prepMinutes ?? this.prepMinutes,
+        spice: spice ?? this.spice, variations: variations,
+        extras: extras ?? this.extras,
+        isPopular: isPopular ?? this.isPopular,
+        allergens: allergens ?? this.allergens,
       );
 }
 

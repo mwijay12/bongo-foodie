@@ -1,9 +1,11 @@
 import type { Firestore, Unsubscribe } from "firebase/firestore";
 import { AREAS, area } from "../data/areas";
 import { cleanMenu, type Dish } from "../data/menu";
+import { isStoredDishImage } from "./dishImage";
 import { loadDb } from "./firebase";
+import { normalizeFinanceEntry, type FinanceEntry } from "./finance";
 import { DEFAULT_SETTINGS, type Settings } from "./settings";
-import type { Order, Totals } from "./shop";
+import { normalizeEmail, type Order, type Totals } from "./shop";
 
 /**
  * Firebase arrives after the first paint, never before it: every call below
@@ -37,7 +39,7 @@ export interface Contact {
 }
 
 /** An order as the shared order book holds it, with no personal details. */
-export type PublicOrder = Omit<Order, "name" | "phone" | "landmark">;
+export type PublicOrder = Omit<Order, "name" | "phone" | "landmark" | "email" | "lang">;
 
 /** The editable part of the menu, as stored in config/menu. Photos live in dishImages instead. */
 export interface MenuDoc {
@@ -138,6 +140,7 @@ function orderFrom(raw: unknown, idHint?: string): Order | null {
     return v > 0 ? v : null;
   };
   const slot = num(raw.slot, 0);
+  const email = normalizeEmail(txt(raw.email, "", 120)) ?? "";
   return {
     id, createdAt, lines, totals,
     promo: txt(raw.promo, "", 40),
@@ -145,6 +148,7 @@ function orderFrom(raw: unknown, idHint?: string): Order | null {
     phone: txt(raw.phone, "", 20),
     areaId,
     landmark: txt(raw.landmark, "", 300),
+    ...(email ? { email, lang: raw.lang === "en" ? "en" as const : "sw" as const } : {}),
     slot: slot > 0 ? slot : null,
     pay: raw.pay === "lipa" ? "lipa" : "cash",
     sentAt: clock("sentAt"),
@@ -179,7 +183,7 @@ export function watchImages(onImages: (images: Record<string, string>) => void, 
     const out: Record<string, string> = {};
     snap.forEach((d) => {
       const data = d.data();
-      if (isObj(data) && typeof data.image === "string" && data.image.startsWith("data:image/") && data.image.length <= 1000000) out[d.id] = data.image;
+      if (isObj(data) && isStoredDishImage(data.image)) out[d.id] = data.image;
     });
     onImages(out);
   }, onError), onError);
@@ -194,6 +198,41 @@ export function watchOrderList(onList: (orders: Order[]) => void, onError: (e: u
     });
     onList(list);
   }, onError), onError);
+}
+
+/** Admin-only ledger stream. The rules restrict this collection to verified staff admins. */
+export function watchFinanceEntries(onList: (entries: FinanceEntry[]) => void, onError: (e: unknown) => void): Unsubscribe {
+  return live((f, db) => f.onSnapshot(f.query(f.collection(db, "financeEntries"), f.orderBy("at", "desc"), f.limit(1000)), (snap) => {
+    const list: FinanceEntry[] = [];
+    snap.forEach((d) => {
+      const e = normalizeFinanceEntry(d.data(), d.id);
+      if (e) list.push(e);
+    });
+    onList(list);
+  }, onError), onError);
+}
+
+/**
+ * Delivered orders for a finance period. The dashboard stream only holds the latest 80
+ * created orders, so monthly reports read delivered orders straight from the order book.
+ */
+export async function fetchDeliveredOrders(from: number, to: number): Promise<Order[]> {
+  const f = await fs();
+  const db = await loadDb();
+  const q = f.query(
+    f.collection(db, "orders"),
+    f.where("receivedAt", ">=", from),
+    f.where("receivedAt", "<", to),
+    f.orderBy("receivedAt", "desc"),
+    f.limit(1000),
+  );
+  const snap = await f.getDocs(q);
+  const list: Order[] = [];
+  snap.forEach((d) => {
+    const o = orderFrom(d.data(), d.id);
+    if (o && !o.cancelledAt) list.push(o);
+  });
+  return list;
 }
 
 /* ---------- one-off reads ---------- */
@@ -240,11 +279,17 @@ export async function createOrder(o: Order): Promise<void> {
     id: o.id, createdAt: o.createdAt, lines: o.lines, totals: o.totals, promo: o.promo,
     areaId: o.areaId, slot: o.slot, pay: o.pay, sentAt: o.sentAt, receivedAt: o.receivedAt, cancelledAt: o.cancelledAt,
   };
+  const contact: Contact & { email?: string; lang?: "sw" | "en" } = { name: o.name, phone: o.phone, landmark: o.landmark };
+  const email = normalizeEmail(o.email ?? "");
+  if (email) {
+    contact.email = email;
+    contact.lang = o.lang === "en" ? "en" : "sw";
+  }
   const f = await fs();
   const db = await loadDb();
   const batch = f.writeBatch(db);
   batch.set(f.doc(db, "orders", o.id), plain(pub));
-  batch.set(f.doc(db, "orderContacts", o.id), plain<Contact>({ name: o.name, phone: o.phone, landmark: o.landmark }));
+  batch.set(f.doc(db, "orderContacts", o.id), plain(contact));
   await batch.commit();
 }
 
@@ -252,6 +297,21 @@ export async function updateOrderStatus(id: string, what: Stamp, at: number): Pr
   const f = await fs();
   const db = await loadDb();
   await f.updateDoc(f.doc(db, "orders", id), { [what]: at });
+}
+
+export async function createFinanceEntry(entry: FinanceEntry): Promise<void> {
+  const clean = normalizeFinanceEntry(entry, entry.id);
+  if (!clean) throw new Error("Invalid finance entry");
+  const f = await fs();
+  const db = await loadDb();
+  await f.setDoc(f.doc(db, "financeEntries", clean.id), plain(clean));
+}
+
+export async function voidFinanceEntry(id: string, by: string, reason: string, at: number): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) throw new Error("Invalid finance entry");
+  const f = await fs();
+  const db = await loadDb();
+  await f.updateDoc(f.doc(db, "financeEntries", id), plain({ voidedAt: at, voidedBy: by, voidReason: reason }));
 }
 
 export const saveShop = async (s: Settings) => {

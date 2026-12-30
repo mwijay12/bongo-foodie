@@ -29,7 +29,7 @@ flutter run            # works offline immediately (bundled menu + Hive)
 ### 📥 Download the APK (no Flutter needed)
 
 Every push to `main` builds the Android app on GitHub Actions and publishes
-**`bongo-foodie.apk`** to the [v1.0.0 Release](https://github.com/mwijay12/bongo-foodie/releases/tag/v1.0.0).
+**`bongo-foodie.apk`** to the [v1.1.0 Release](https://github.com/mwijay12/bongo-foodie/releases/tag/v1.1.0).
 Download it, allow "install unknown apps", and install — the app appears on
 your phone as **Bongo Foodie** with its pilau icon. The `.aab` (Play Store)
 and an unsigned iOS `.ipa` are attached to the Actions run artifacts.

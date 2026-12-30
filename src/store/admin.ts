@@ -2,7 +2,24 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { cleanMenu, setMenuData, type Dish } from "../data/menu";
 import { signOutGoogle } from "../lib/auth";
-import { deleteDishImage, resetCloud as resetCloudData, saveDishImage, saveMenu, saveShop, type MenuDoc } from "../lib/cloud";
+import {
+  createFinanceEntry as createCloudFinance,
+  deleteDishImage,
+  resetCloud as resetCloudData,
+  saveDishImage,
+  saveMenu,
+  saveShop,
+  voidFinanceEntry as voidCloudFinance,
+  type MenuDoc,
+} from "../lib/cloud";
+import {
+  newFinanceId,
+  normalizeFinanceEntry,
+  sortedEntries,
+  type FinanceEntry,
+  type FinanceInput,
+} from "../lib/finance";
+import { clearSession } from "../lib/session";
 import { applySettings, DEFAULT_SETTINGS, fullSettings, settings, type Settings } from "../lib/settings";
 import { syncShopSettings } from "../lib/shop";
 import { staffRole, type Role } from "../lib/staff";
@@ -34,6 +51,9 @@ interface AdminState {
   images: Record<string, string>;
   /** Bumped whenever the menu the customer sees changes, so screens can redraw. */
   menuRev: number;
+  /** Admin-only ledger, held in memory and never in local storage. */
+  financeEntries: FinanceEntry[];
+  financeSynced: boolean;
   applyUser: (email: string | null) => void;
   logout: () => void;
   setOverride: (id: string, patch: Partial<Dish>) => void;
@@ -47,6 +67,10 @@ interface AdminState {
   applyRemoteShop: (s: Settings) => void;
   applyRemoteMenu: (m: MenuDoc) => void;
   applyRemoteImages: (images: Record<string, string>) => void;
+  applyRemoteFinance: (entries: FinanceEntry[]) => void;
+  addFinance: (input: FinanceInput) => FinanceEntry | null;
+  voidFinance: (id: string, reason: string) => boolean;
+  resetFinance: () => void;
 }
 
 const cleanPatch = (p: Partial<Dish>): Partial<Dish> => {
@@ -74,7 +98,7 @@ const pushMenu = (s: Pick<AdminState, "overrides" | "custom" | "hidden" | "disab
 
 export const useAdmin = create<AdminState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       role: null,
       email: null,
       authChecked: false,
@@ -85,17 +109,26 @@ export const useAdmin = create<AdminState>()(
       disabledAreas: [],
       images: {},
       menuRev: 0,
+      financeEntries: [],
+      financeSynced: false,
       applyUser: (email) => {
         const clean = email?.trim().toLowerCase() || null;
-        set({ email: clean, role: staffRole(clean), authChecked: true });
+        const role = staffRole(clean);
+        set({
+          email: clean,
+          role,
+          authChecked: true,
+          ...(role !== "admin" ? { financeEntries: [], financeSynced: false } : {}),
+        });
       },
       logout: () => {
-        set({ role: null, email: null });
+        clearSession();
+        set({ role: null, email: null, financeEntries: [], financeSynced: false });
         void signOutGoogle().catch(reportError);
       },
       setOverride: (id, patch) =>
         set((s) => {
-          const overrides = { ...s.overrides, [id]: { ...s.overrides[id], ...cleanPatch(patch) } };
+          const overrides = { ...s.overrides, [id]: { ...s.overrides[id], ...cleanPatch(patch), id } };
           reapply({ ...s, overrides });
           pushMenu({ ...s, overrides });
           return { overrides, menuRev: s.menuRev + 1 };
@@ -171,6 +204,62 @@ export const useAdmin = create<AdminState>()(
           reapply({ ...s, images });
           return { images, menuRev: s.menuRev + 1 };
         }),
+      applyRemoteFinance: (entries) => set({ financeEntries: sortedEntries(entries), financeSynced: true }),
+      resetFinance: () => set({ financeEntries: [], financeSynced: false }),
+      addFinance: (input) => {
+        const s = get();
+        if (s.role !== "admin" || !s.email) return null;
+        const now = Date.now();
+        const entry = normalizeFinanceEntry(
+          {
+            id: newFinanceId(now),
+            at: input.at,
+            kind: input.kind,
+            amount: input.amount,
+            category: input.category,
+            account: input.account,
+            method: input.method,
+            note: input.note,
+            ref: input.ref,
+            createdBy: s.email,
+            createdAt: now,
+            voidedAt: null,
+            voidedBy: "",
+            voidReason: "",
+          },
+          undefined,
+        );
+        if (!entry) return null;
+        set((state) => ({
+          financeEntries: sortedEntries([entry, ...state.financeEntries.filter((e) => e.id !== entry.id)]),
+        }));
+        void createCloudFinance(entry).catch((err) => {
+          set((state) => ({ financeEntries: state.financeEntries.filter((e) => e.id !== entry.id) }));
+          reportError(err);
+        });
+        return entry;
+      },
+      voidFinance: (id, reason) => {
+        const s = get();
+        if (s.role !== "admin" || !s.email) return false;
+        const target = s.financeEntries.find((e) => e.id === id);
+        const cleanReason = reason.trim().replace(/\s+/g, " ").slice(0, 160);
+        if (!target || target.voidedAt !== null || cleanReason.length < 3) return false;
+        const at = Date.now();
+        const patch = { voidedAt: at, voidedBy: s.email, voidReason: cleanReason };
+        set((state) => ({
+          financeEntries: state.financeEntries.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+        }));
+        void voidCloudFinance(id, s.email, cleanReason, at).catch((err) => {
+          set((state) => ({
+            financeEntries: state.financeEntries.map((e) =>
+              e.id === id ? { ...e, voidedAt: target.voidedAt, voidedBy: target.voidedBy, voidReason: target.voidReason } : e,
+            ),
+          }));
+          reportError(err);
+        });
+        return true;
+      },
     }),
     {
       name: "bongofoodie-admin",
@@ -206,7 +295,7 @@ export const useAdmin = create<AdminState>()(
   ),
 );
 
-/** Compresses an uploaded photo under the size the cloud document allows. */
+/** Compresses an upload into a WebP data URL for preview, then the server sends it to Cloudinary. */
 export async function shrinkImage(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
@@ -216,17 +305,17 @@ export async function shrinkImage(file: File): Promise<string> {
       el.onerror = () => reject(new Error("image"));
       el.src = url;
     });
-    let edge = 900;
-    for (let i = 0; i < 5; i++) {
+    let edge = 1600;
+    for (let i = 0; i < 6; i++) {
       const scale = Math.min(1, edge / Math.max(img.width, img.height));
       const c = document.createElement("canvas");
       c.width = Math.max(1, Math.round(img.width * scale));
       c.height = Math.max(1, Math.round(img.height * scale));
       c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      const out = c.toDataURL("image/webp", 0.82);
+      const out = c.toDataURL("image/webp", i < 2 ? 0.86 : 0.82);
       if (!out.startsWith("data:image/")) throw new Error("image");
-      if (out.length <= 850000) return out;
-      edge = Math.round(edge * 0.8);
+      if (out.length <= 1800000) return out;
+      edge = Math.round(edge * 0.82);
     }
     throw new Error("image");
   } finally {

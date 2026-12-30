@@ -503,6 +503,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 4px
 .picks label[data-off="true"] { opacity: 0.5; }
 .picks i { flex: none; margin-top: 0.1rem; }
 .picks b { display: block; }
+.receipt-opt { display: grid; gap: 1rem; }
+.check { display: flex; align-items: flex-start; gap: 0.9rem; padding: 1rem 1.1rem; background: var(--white); cursor: pointer; }
+.check input { flex: none; width: 24px; height: 24px; margin: 0.12rem 0 0; cursor: pointer; accent-color: var(--ink); }
+.check input:focus-visible { outline: 4px solid var(--sun); outline-offset: 2px; }
+.check span { display: grid; gap: 0.2rem; }
+.check b { font-weight: 700; }
+.check small { font-size: 1rem; line-height: 1.4; color: var(--quiet); }
 .shut { font-weight: 700; }
 .mini { display: grid; gap: 0.25rem; }
 @media (max-width: 899px) {

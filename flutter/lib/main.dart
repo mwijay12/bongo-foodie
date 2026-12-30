@@ -29,13 +29,14 @@ Future<void> main() async {
   try {
     await LocalStore.init();
   } catch (_) {/* Hive unavailable — screens still work with defaults */}
-  runApp(const ProviderScope(child: BongoFoodieApp()));
+  final container = ProviderContainer();
+  runApp(UncontrolledProviderScope(container: container, child: const BongoFoodieApp()));
   // Firebase boots in the BACKGROUND with hard timeouts — the app must
   // never sit on a loading screen because of network/Firebase init.
-  _initFirebase();
+  _initFirebase(container);
 }
 
-Future<void> _initFirebase() async {
+Future<void> _initFirebase(ProviderContainer container) async {
   try {
     final app = await Firebase.initializeApp(
             options: DefaultFirebaseOptions.currentPlatform)
@@ -43,11 +44,16 @@ Future<void> _initFirebase() async {
     // Default instance → the project's default Firestore database
     // (web calls it "default" — same database, shared orders/settings).
     bindFirebase(FirebaseFirestore.instanceFor(app: app), FirebaseAuth.instance);
-    // Anonymous guest session so Firestore reads/writes work like web.
-    if (FirebaseAuth.instance.currentUser == null) {
-      await FirebaseAuth.instance.signInAnonymously()
-          .timeout(const Duration(seconds: 5));
-    }
+    // Anonymous guest session; a failure here must not disable Firestore reads.
+    try {
+      if (FirebaseAuth.instance.currentUser == null) {
+        await FirebaseAuth.instance.signInAnonymously()
+            .timeout(const Duration(seconds: 5));
+      }
+    } catch (_) {}
+    // Refresh any menu/settings already loaded while Firebase was starting.
+    container.invalidate(menuLoadedProvider);
+    container.invalidate(shopSettingsProvider);
   } catch (_) {
     firebaseReady = false; // offline/mock mode — everything still works
   }

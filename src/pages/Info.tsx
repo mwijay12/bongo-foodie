@@ -7,7 +7,7 @@ import { Btn, BtnLink, BtnOut, Field, Title, Tower } from "../components/ui";
 import { AREAS, area, DISTRICTS, rideMinutes } from "../data/areas";
 import { anyDish } from "../data/menu";
 import { useCopy } from "../i18n/copy";
-import { CONTACT, normalizePhone, whatsapp } from "../lib/shop";
+import { CONTACT, normalizeEmail, normalizePhone, whatsapp } from "../lib/shop";
 import { clockAt } from "../lib/time";
 import { useAdmin, useCart, useMe, useOrders, useToast } from "../store";
 import { AreaSelect } from "./Home";
@@ -136,8 +136,9 @@ export function AccountPage() {
   useAdmin((s) => s.menuRev);
   const me = useMe(), show = useToast((s) => s.show), clear = useCart((s) => s.clear), dropAll = useOrders((s) => s.dropAll);
   const favs = me.favourites.flatMap((id) => { const d = anyDish(id); return d ? [d] : []; });
-  const [name, setName] = useState(me.name), [phone, setPhone] = useState(me.phone), [tried, setTried] = useState(false), [sure, setSure] = useState(false);
+  const [name, setName] = useState(me.name), [phone, setPhone] = useState(me.phone), [email, setEmail] = useState(me.email), [tried, setTried] = useState(false), [sure, setSure] = useState(false);
   const bad = tried && phone.trim() !== "" && !normalizePhone(phone);
+  const badEmail = tried && email.trim() !== "" && !normalizeEmail(email);
   return (
     <section className="me">
       <header><Title as="h1" text={m.title} instant /><p>{m.lead}</p></header>
@@ -149,13 +150,16 @@ export function AccountPage() {
             e.preventDefault();
             setTried(true);
             const n = phone.trim() ? normalizePhone(phone) : "";
+            const em = email.trim() ? normalizeEmail(email) : "";
             if (n === null) return document.getElementById("me-simu")?.focus();
-            me.patch({ name: name.trim(), phone: n });
+            if (em === null) return document.getElementById("me-email")?.focus();
+            me.patch({ name: name.trim(), phone: n, email: em });
             show({ text: m.saved });
           }}
         >
           <Field id="me-jina" label={c.name}><input id="me-jina" value={name} maxLength={100} autoComplete="name" onChange={(e) => setName(e.target.value)} /></Field>
           <Field id="me-simu" label={c.phone} error={bad ? c.errors.phone : null}><input id="me-simu" type="tel" value={phone} placeholder={c.phoneHint} maxLength={20} autoComplete="tel" onChange={(e) => setPhone(e.target.value)} aria-invalid={bad || undefined} aria-describedby={bad ? "me-simu-err" : undefined} /></Field>
+          <Field id="me-email" label={c.email} hint={c.emailHint} error={badEmail ? c.errors.email : null}><input id="me-email" type="email" inputMode="email" value={email} placeholder={c.emailPlaceholder} maxLength={120} autoComplete="email" onChange={(e) => setEmail(e.target.value)} aria-invalid={badEmail || undefined} aria-describedby={badEmail ? "me-email-err" : undefined} /></Field>
           <Field id="me-mtaa" label={t.map.pick} hint={area(me.areaId) ? t.map.km(area(me.areaId)!.km) : undefined}><AreaSelect id="me-mtaa" value={me.areaId} onChange={(id) => me.patch({ areaId: id })} /></Field>
           <Field id="me-lugha" label={m.lang}>
             <select id="me-lugha" value={me.lang} onChange={(e) => me.patch({ lang: e.target.value === "en" ? "en" : "sw" })}><option value="sw">Kiswahili</option><option value="en">English</option></select>
@@ -171,7 +175,7 @@ export function AccountPage() {
         {sure ? (
           <>
             <p>{m.wipeBody}</p>
-            <Btn tone="ink" onClick={() => { me.forget(); clear(); dropAll(); setName(""); setPhone(""); setSure(false); show({ text: m.wiped }); }}>{m.wipeYes}</Btn>
+            <Btn tone="ink" onClick={() => { me.forget(); clear(); dropAll(); setName(""); setPhone(""); setEmail(""); setSure(false); show({ text: m.wiped }); }}>{m.wipeYes}</Btn>
             <button type="button" className="link" onClick={() => setSure(false)}>{m.wipeNo}</button>
           </>
         ) : <button type="button" className="link" onClick={() => setSure(true)}>{m.wipe}</button>}
