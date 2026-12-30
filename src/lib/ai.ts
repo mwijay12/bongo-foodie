@@ -1,7 +1,7 @@
 import { AREAS, rideMinutes } from "../data/areas";
 import { ADDONS, ALLERGENS, MENU, dish, type Lang } from "../data/menu";
 import { useAdmin } from "../store";
-import { auth } from "./auth";
+import { loadAuth } from "./auth";
 import {
   ACCOUNT_META,
   categoryLabel,
@@ -195,7 +195,7 @@ export async function askFinanceAi(
   context: ReturnType<typeof buildFinanceAiContext>,
   history: FinanceHistoryTurn[] = [],
 ): Promise<FinanceAiReply> {
-  const user = auth.currentUser;
+  const user = (await loadAuth()).currentUser;
   if (!user) throw new Error("unauthorized");
   const token = await user.getIdToken();
   const controller = new AbortController();

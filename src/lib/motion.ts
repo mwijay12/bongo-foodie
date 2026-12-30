@@ -1,21 +1,41 @@
-import gsap from "gsap";
-import Lenis from "lenis";
 import { useEffect, useRef, useState } from "react";
+import type Lenis from "lenis";
 
 export const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/*
+ * GSAP and Lenis are animation heft the first paint does not need: they load
+ * after it (the smooth scroll starts on idle, the city asks for the ticker
+ * when its scene is built) and every caller shares the one module.
+ */
+export type Gsap = (typeof import("gsap"))["default"];
+let gsapP: Promise<Gsap> | null = null;
+export function loadGsap(): Promise<Gsap> {
+  return (gsapP ??= import("gsap").then((m) => m.default));
+}
 
 /* One clock: GSAP's ticker moves Lenis and the 3D scenes. */
 let lenis: Lenis | null = null;
 export function startSmoothScroll() {
   if (calm()) return () => {};
-  const l = (lenis = new Lenis({ lerp: 0.1, smoothWheel: true }));
-  const tick = (t: number) => l.raf(t * 1000);
-  gsap.ticker.add(tick);
-  gsap.ticker.lagSmoothing(0);
+  let dead = false;
+  let stop = () => {};
+  void (async () => {
+    const [{ default: LenisCtor }, gsap] = await Promise.all([import("lenis"), loadGsap()]);
+    if (dead) return;
+    const l = (lenis = new LenisCtor({ lerp: 0.1, smoothWheel: true }));
+    const tick = (t: number) => l.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    stop = () => {
+      gsap.ticker.remove(tick);
+      l.destroy();
+      if (lenis === l) lenis = null;
+    };
+  })();
   return () => {
-    gsap.ticker.remove(tick);
-    l.destroy();
-    if (lenis === l) lenis = null;
+    dead = true;
+    stop();
   };
 }
 export function scrollToY(y: number, duration = 1.7) {
@@ -88,18 +108,18 @@ export function flyToCart(from: Element | null | undefined) {
   if (!img || !goal || calm()) return;
   const a = img.getBoundingClientRect(), b = goal.getBoundingClientRect();
   if (!a.width) return;
-  const size = Math.min(a.width, 220), c = new Image();
-  c.src = img.currentSrc || img.src;
-  c.alt = "";
-  c.className = "flying";
-  Object.assign(c.style, { width: `${size}px`, height: `${size}px`, left: `${a.left + a.width / 2 - size / 2}px`, top: `${a.top + a.height / 2 - size / 2}px` });
-  document.body.append(c);
-  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
-  gsap.timeline({ onComplete: () => c.remove() })
-    .to(c, { x: dx, duration: 0.8, ease: "power2.in" }, 0)
-    .to(c, { y: dy, duration: 0.8, ease: dy < 0 ? "back.in(1.4)" : "power2.in" }, 0)
-    .to(c, { scale: 0.12, rotate: 260, duration: 0.8, ease: "power2.in" }, 0)
-    .fromTo(goal, { scale: 1.22 }, { scale: 1, duration: 0.6, ease: "elastic.out(1, 0.4)", clearProps: "transform" }, 0.78);
+  void loadGsap().then((gsap) => {
+    const size = Math.min(a.width, 220), c = new Image();
+    c.src = img.currentSrc || img.src;
+    c.alt = "";
+    c.className = "flying";
+    Object.assign(c.style, { width: `${size}px`, height: `${size}px`, left: `${a.left + a.width / 2 - size / 2}px`, top: `${a.top + a.height / 2 - size / 2}px` });
+    document.body.append(c);
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    gsap.timeline({ onComplete: () => c.remove() })
+      .to(c, { x: dx, duration: 0.8, ease: "power2.in" }, 0)
+      .to(c, { y: dy, duration: 0.8, ease: dy < 0 ? "back.in(1.4)" : "power2.in" }, 0)
+      .to(c, { scale: 0.12, rotate: 260, duration: 0.8, ease: "power2.in" }, 0)
+      .fromTo(goal, { scale: 1.22 }, { scale: 1, duration: 0.6, ease: "elastic.out(1, 0.4)", clearProps: "transform" }, 0.78);
+  });
 }
-
-export { gsap };

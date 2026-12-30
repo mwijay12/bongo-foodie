@@ -1,11 +1,11 @@
-﻿import { auth } from "./auth";
+﻿import { loadAuth } from "./auth";
 import { isRemoteDishImage } from "./dishImage";
 
 /** Uploads a compressed dish photo through our staff-authenticated server route. */
 export async function uploadDishImage(id: string, dataUrl: string): Promise<string> {
   if (!/^[A-Za-z0-9_-]{1,60}$/.test(id)) throw new Error("bad_id");
   if (!dataUrl.startsWith("data:image/") || dataUrl.length > 2_800_000) throw new Error("bad_image");
-  const user = auth.currentUser;
+  const user = (await loadAuth()).currentUser;
   if (!user) throw new Error("unauthorized");
   let token: string;
   try {

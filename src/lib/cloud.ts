@@ -1,14 +1,35 @@
-import {
-  collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
-  type Unsubscribe,
-} from "firebase/firestore";
+import type { Firestore, Unsubscribe } from "firebase/firestore";
 import { AREAS, area } from "../data/areas";
 import { cleanMenu, type Dish } from "../data/menu";
 import { isStoredDishImage } from "./dishImage";
+import { loadDb } from "./firebase";
 import { normalizeFinanceEntry, type FinanceEntry } from "./finance";
 import { DEFAULT_SETTINGS, type Settings } from "./settings";
 import { normalizeEmail, type Order, type Totals } from "./shop";
-import { db } from "./firebase";
+
+/**
+ * Firebase arrives after the first paint, never before it: every call below
+ * loads the SDK on first use and shares the one connection. The pure
+ * normalisers further down stay free of any network code.
+ */
+type Fs = typeof import("firebase/firestore");
+const fs = () => import("firebase/firestore");
+
+/** Subscribes once the SDK lands; the returned unsubscribe works even before that. */
+function live(start: (f: Fs, db: Firestore) => Unsubscribe, onError: (e: unknown) => void): Unsubscribe {
+  let dead = false;
+  let unsub: Unsubscribe | undefined;
+  (async () => {
+    const f = await fs();
+    const db = await loadDb();
+    if (dead) return;
+    unsub = start(f, db);
+  })().catch(onError);
+  return () => {
+    dead = true;
+    unsub?.();
+  };
+}
 
 /** Name, phone and landmark: kept in their own document, never on the public order. */
 export interface Contact {
@@ -44,8 +65,8 @@ const biText = (v: unknown, fb: string): { sw: string; en: string } => {
 /** Firestore rejects undefined values and class instances, so every write goes through plain JSON. */
 const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
-const shopRef = () => doc(db, "config", "shop");
-const menuRef = () => doc(db, "config", "menu");
+const shopRef = (f: Fs, db: Firestore) => f.doc(db, "config", "shop");
+const menuRef = (f: Fs, db: Firestore) => f.doc(db, "config", "menu");
 
 /* ---------- reading ---------- */
 
@@ -150,47 +171,45 @@ function contactFrom(raw: unknown): Contact | null {
 /* ---------- live connections ---------- */
 
 export function watchShop(onShop: (s: Settings) => void, onError: (e: unknown) => void): Unsubscribe {
-  return onSnapshot(shopRef(), (snap) => onShop(normalizeSettings(snap.data())), onError);
+  return live((f, db) => f.onSnapshot(shopRef(f, db), (snap) => onShop(normalizeSettings(snap.data())), onError), onError);
 }
 
 export function watchMenu(onMenu: (m: MenuDoc) => void, onError: (e: unknown) => void): Unsubscribe {
-  return onSnapshot(menuRef(), (snap) => onMenu(normalizeMenu(snap.data())), onError);
+  return live((f, db) => f.onSnapshot(menuRef(f, db), (snap) => onMenu(normalizeMenu(snap.data())), onError), onError);
 }
 
 export function watchImages(onImages: (images: Record<string, string>) => void, onError: (e: unknown) => void): Unsubscribe {
-  return onSnapshot(collection(db, "dishImages"), (snap) => {
+  return live((f, db) => f.onSnapshot(f.collection(db, "dishImages"), (snap) => {
     const out: Record<string, string> = {};
     snap.forEach((d) => {
       const data = d.data();
       if (isObj(data) && isStoredDishImage(data.image)) out[d.id] = data.image;
     });
     onImages(out);
-  }, onError);
+  }, onError), onError);
 }
 
 export function watchOrderList(onList: (orders: Order[]) => void, onError: (e: unknown) => void): Unsubscribe {
-  const q = query(collection(db, "orders"), orderBy("createdAt", "desc"), limit(80));
-  return onSnapshot(q, (snap) => {
+  return live((f, db) => f.onSnapshot(f.query(f.collection(db, "orders"), f.orderBy("createdAt", "desc"), f.limit(80)), (snap) => {
     const list: Order[] = [];
     snap.forEach((d) => {
       const o = orderFrom(d.data(), d.id);
       if (o) list.push(o);
     });
     onList(list);
-  }, onError);
+  }, onError), onError);
 }
 
 /** Admin-only ledger stream. The rules restrict this collection to verified staff admins. */
 export function watchFinanceEntries(onList: (entries: FinanceEntry[]) => void, onError: (e: unknown) => void): Unsubscribe {
-  const q = query(collection(db, "financeEntries"), orderBy("at", "desc"), limit(1000));
-  return onSnapshot(q, (snap) => {
+  return live((f, db) => f.onSnapshot(f.query(f.collection(db, "financeEntries"), f.orderBy("at", "desc"), f.limit(1000)), (snap) => {
     const list: FinanceEntry[] = [];
     snap.forEach((d) => {
       const e = normalizeFinanceEntry(d.data(), d.id);
       if (e) list.push(e);
     });
     onList(list);
-  }, onError);
+  }, onError), onError);
 }
 
 /**
@@ -198,14 +217,16 @@ export function watchFinanceEntries(onList: (entries: FinanceEntry[]) => void, o
  * created orders, so monthly reports read delivered orders straight from the order book.
  */
 export async function fetchDeliveredOrders(from: number, to: number): Promise<Order[]> {
-  const q = query(
-    collection(db, "orders"),
-    where("receivedAt", ">=", from),
-    where("receivedAt", "<", to),
-    orderBy("receivedAt", "desc"),
-    limit(1000),
+  const f = await fs();
+  const db = await loadDb();
+  const q = f.query(
+    f.collection(db, "orders"),
+    f.where("receivedAt", ">=", from),
+    f.where("receivedAt", "<", to),
+    f.orderBy("receivedAt", "desc"),
+    f.limit(1000),
   );
-  const snap = await getDocs(q);
+  const snap = await f.getDocs(q);
   const list: Order[] = [];
   snap.forEach((d) => {
     const o = orderFrom(d.data(), d.id);
@@ -218,7 +239,9 @@ export async function fetchDeliveredOrders(from: number, to: number): Promise<Or
 
 export async function fetchOrder(id: string): Promise<Order | null> {
   if (!/^[A-Za-z0-9_-]{1,60}$/.test(id)) return null;
-  const [os, cs] = await Promise.all([getDoc(doc(db, "orders", id)), getDoc(doc(db, "orderContacts", id))]);
+  const f = await fs();
+  const db = await loadDb();
+  const [os, cs] = await Promise.all([f.getDoc(f.doc(db, "orders", id)), f.getDoc(f.doc(db, "orderContacts", id))]);
   if (!os.exists()) return null;
   const o = orderFrom(os.data(), id);
   if (!o) return null;
@@ -229,7 +252,9 @@ export async function fetchOrder(id: string): Promise<Order | null> {
 /** Re-reads one order's book state so a retry never duplicates or rewrites a stamp. */
 export async function readOrderState(id: string): Promise<{ exists: boolean; sentAt: number | null; cancelledAt: number | null }> {
   if (!/^[A-Za-z0-9_-]{1,60}$/.test(id)) return { exists: false, sentAt: null, cancelledAt: null };
-  const snap = await getDoc(doc(db, "orders", id));
+  const f = await fs();
+  const db = await loadDb();
+  const snap = await f.getDoc(f.doc(db, "orders", id));
   if (!snap.exists()) return { exists: false, sentAt: null, cancelledAt: null };
   const raw = snap.data();
   const stamp = (k: Stamp) => {
@@ -240,7 +265,9 @@ export async function readOrderState(id: string): Promise<{ exists: boolean; sen
 }
 
 export async function fetchContact(id: string): Promise<Contact | null> {
-  const snap = await getDoc(doc(db, "orderContacts", id));
+  const f = await fs();
+  const db = await loadDb();
+  const snap = await f.getDoc(f.doc(db, "orderContacts", id));
   return snap.exists() ? contactFrom(snap.data()) : null;
 }
 
@@ -258,38 +285,64 @@ export async function createOrder(o: Order): Promise<void> {
     contact.email = email;
     contact.lang = o.lang === "en" ? "en" : "sw";
   }
-  const batch = writeBatch(db);
-  batch.set(doc(db, "orders", o.id), plain(pub));
-  batch.set(doc(db, "orderContacts", o.id), plain(contact));
+  const f = await fs();
+  const db = await loadDb();
+  const batch = f.writeBatch(db);
+  batch.set(f.doc(db, "orders", o.id), plain(pub));
+  batch.set(f.doc(db, "orderContacts", o.id), plain(contact));
   await batch.commit();
 }
 
 export async function updateOrderStatus(id: string, what: Stamp, at: number): Promise<void> {
-  await updateDoc(doc(db, "orders", id), { [what]: at });
+  const f = await fs();
+  const db = await loadDb();
+  await f.updateDoc(f.doc(db, "orders", id), { [what]: at });
 }
 
 export async function createFinanceEntry(entry: FinanceEntry): Promise<void> {
   const clean = normalizeFinanceEntry(entry, entry.id);
   if (!clean) throw new Error("Invalid finance entry");
-  await setDoc(doc(db, "financeEntries", clean.id), plain(clean));
+  const f = await fs();
+  const db = await loadDb();
+  await f.setDoc(f.doc(db, "financeEntries", clean.id), plain(clean));
 }
 
 export async function voidFinanceEntry(id: string, by: string, reason: string, at: number): Promise<void> {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) throw new Error("Invalid finance entry");
-  await updateDoc(doc(db, "financeEntries", id), plain({ voidedAt: at, voidedBy: by, voidReason: reason }));
+  const f = await fs();
+  const db = await loadDb();
+  await f.updateDoc(f.doc(db, "financeEntries", id), plain({ voidedAt: at, voidedBy: by, voidReason: reason }));
 }
 
-export const saveShop = (s: Settings) => setDoc(shopRef(), plain(s));
-export const saveMenu = (m: MenuDoc) => setDoc(menuRef(), plain(m));
-export const saveDishImage = (id: string, image: string) => setDoc(doc(db, "dishImages", id), { image });
-export const deleteDishImage = (id: string) => deleteDoc(doc(db, "dishImages", id));
+export const saveShop = async (s: Settings) => {
+  const f = await fs();
+  const db = await loadDb();
+  return f.setDoc(shopRef(f, db), plain(s));
+};
+export const saveMenu = async (m: MenuDoc) => {
+  const f = await fs();
+  const db = await loadDb();
+  return f.setDoc(menuRef(f, db), plain(m));
+};
+export const saveDishImage = async (id: string, image: string) => {
+  const f = await fs();
+  const db = await loadDb();
+  return f.setDoc(f.doc(db, "dishImages", id), { image });
+};
+export const deleteDishImage = async (id: string) => {
+  const f = await fs();
+  const db = await loadDb();
+  return f.deleteDoc(f.doc(db, "dishImages", id));
+};
 
 /** Puts the shop back the way it shipped: default settings, base menu, no uploaded photos. */
 export async function resetCloud(): Promise<void> {
-  const images = await getDocs(collection(db, "dishImages"));
-  const batch = writeBatch(db);
+  const f = await fs();
+  const db = await loadDb();
+  const images = await f.getDocs(f.collection(db, "dishImages"));
+  const batch = f.writeBatch(db);
   images.forEach((d) => batch.delete(d.ref));
-  batch.set(shopRef(), plain(DEFAULT_SETTINGS));
-  batch.set(menuRef(), plain(EMPTY_MENU));
+  batch.set(shopRef(f, db), plain(DEFAULT_SETTINGS));
+  batch.set(menuRef(f, db), plain(EMPTY_MENU));
   await batch.commit();
 }
